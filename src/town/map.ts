@@ -42,7 +42,7 @@ export interface Building {
 export const buildings: Building[] = [
   { id: "library", name: "LIBRARY", x: 3, y: 3, w: 5, h: 5, door: [5, 7], page: "library", wall2: "#6d453b", art: libraryArt,
     fx: { kind: "books", at: [60, 128] },
-    say: "The Library. Waterloo and OTU banners out front, and every job and degree is a book on the shelf. Press Enter to go in." },
+    say: "The Library. Waterloo and OTU banners with their crests out front, and every job and degree is a book on the shelf. Press Enter to go in." },
   { id: "workshop", name: "WORKSHOP", x: 21, y: 3, w: 5, h: 5, door: [24, 7], page: "workshop", wall2: "#594666", art: workshopArt,
     fx: { kind: "screens", screens: [[30, 118, 15, 10], [47, 118, 16, 10], [18, 131, 11, 7]] },
     say: "The Workshop. Monitors, a PC, a laptop and a PS5. Projects are on the desk: research, full stack apps, a Discord bot and two games. Press Enter to browse." },
