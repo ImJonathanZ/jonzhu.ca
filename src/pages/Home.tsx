@@ -2,6 +2,7 @@ import { useCallback, useRef, useState, type CSSProperties, type MouseEvent, typ
 import { Layout } from "../components/Layout";
 import { DialogueBox } from "../components/DialogueBox";
 import { TownCanvas, type TownCanvasHandle } from "../components/TownCanvas";
+import { projects } from "../data/projects";
 import { hrefOf } from "../data/site";
 import { byId, type BuildingId } from "../town/map";
 
@@ -72,6 +73,17 @@ export default function Home() {
             <div key={label}><b>{label}</b><span>{value}</span></div>
           ))}
         </div>
+
+        {/* Only shown on wide screens, in the space to the right of the map */}
+        <aside className="bench" aria-labelledby="bench-title">
+          <h2 id="bench-title">ON THE WORKBENCH</h2>
+          {projects.slice(0, 3).map((p) => (
+            <a key={p.id} href={`${hrefOf("workshop")}#${p.id}`}>
+              <b>{p.shelfKind}</b>
+              <span>{p.title}</span>
+            </a>
+          ))}
+        </aside>
       </div>
     </Layout>
   );
