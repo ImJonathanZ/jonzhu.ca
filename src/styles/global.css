@@ -50,7 +50,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offse
 
 /* inner pages */
 .scene{margin:24px 0 10px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:end}
-.scene img{width:176px;height:auto;image-rendering:pixelated}
+.scene img{width:auto;height:172px;image-rendering:pixelated}
 .scene h1{font:700 clamp(28px,5vw,48px)/1 "Pixelify Sans";margin:0;color:var(--ink)}
 .scene p{margin:8px 0 0;color:var(--mut);max-width:60ch}
 .back{font:700 12px "Space Grotesk";text-decoration:none;display:inline-block;margin-top:18px}
@@ -147,7 +147,7 @@ footer{color:var(--mut);font-size:14px;padding:30px 0 40px}
 .offduty a{color:var(--gold)}
 @media(max-width:600px){
   .title-plate{position:static;margin:0;border:0;border-top:3px solid var(--ink);padding:10px 12px;font-size:22px}
-  .scene{grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:start}.scene img{width:88px}
+  .scene{grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:start}.scene img{height:86px}
   .choices{display:grid;grid-template-columns:1fr 1fr}
   .choices a{justify-content:center;text-align:center;font-size:12px}
   .dlg p{font-size:17px}

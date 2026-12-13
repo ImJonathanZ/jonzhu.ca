@@ -1,4 +1,5 @@
 import { hrefOf, type PageId } from "../data/site";
+import type { Fx } from "./fx";
 import libraryArt from "./sprites/library.png";
 import workshopArt from "./sprites/workshop.png";
 import postArt from "./sprites/post.png";
@@ -32,17 +33,25 @@ export interface Building {
   art: string;
   /** What Jonathan says when you stand at the door */
   say: string;
+  /** The animation that plays on hover (see fx.ts and config.ts) */
+  fx: Fx;
+  /** How far down the art the name plate sits, in art pixels (for a mast that sticks up) */
+  plateDrop?: number;
 }
 
 export const buildings: Building[] = [
-  { id: "library", name: "LIBRARY", x: 3, y: 3, w: 6, h: 5, door: [5, 7], page: "library", wall2: "#6d453b", art: libraryArt,
+  { id: "library", name: "LIBRARY", x: 3, y: 3, w: 5, h: 5, door: [5, 7], page: "library", wall2: "#6d453b", art: libraryArt,
+    fx: { kind: "books", at: [60, 128] },
     say: "The Library. Waterloo and OTU banners out front, and every job and degree is a book on the shelf. Press Enter to go in." },
-  { id: "workshop", name: "WORKSHOP", x: 21, y: 3, w: 6, h: 5, door: [22, 7], page: "workshop", wall2: "#594666", art: workshopArt,
-    say: "The Workshop. Monitors, a PC, a PS5 and a lot of RGB. Projects are on the desk: research, full stack apps, a Discord bot and two games. Press Enter to browse." },
-  { id: "post", name: "POST OFFICE", x: 3, y: 10, w: 6, h: 6, door: [6, 15], page: "resume", wall2: "#89403d", art: postArt,
-    say: "The Post Office, broadcasting on all frequencies. Grab my resume, or send me a message (email works too). Press Enter to go in." },
-  { id: "music", name: "MUSIC HALL", x: 22, y: 10, w: 6, h: 6, door: [25, 15], page: "music", wall2: "#3f5a3c", art: musicArt,
-    say: "The Music Hall, an open air stage. What I listen to, what I play, and what I do when I'm not at a keyboard. Press Enter to go in." }
+  { id: "workshop", name: "WORKSHOP", x: 21, y: 3, w: 5, h: 5, door: [24, 7], page: "workshop", wall2: "#594666", art: workshopArt,
+    fx: { kind: "screens", screens: [[30, 118, 15, 10], [47, 118, 16, 10], [18, 131, 11, 7]] },
+    say: "The Workshop. Monitors, a PC, a laptop and a PS5. Projects are on the desk: research, full stack apps, a Discord bot and two games. Press Enter to browse." },
+  { id: "post", name: "POST OFFICE", x: 3, y: 11, w: 5, h: 5, door: [5, 15], page: "resume", wall2: "#89403d", art: postArt,
+    fx: { kind: "signal", at: [50, 3] }, plateDrop: 40,
+    say: "The Post Office and radio station, broadcasting on all frequencies. Grab my resume, or send me a message (email works too). Press Enter to go in." },
+  { id: "music", name: "MUSIC HALL", x: 22, y: 11, w: 5, h: 5, door: [24, 15], page: "music", wall2: "#3f5a3c", art: musicArt,
+    fx: { kind: "notes", at: [56, 112] },
+    say: "The Music Hall, with a little stage out front. What I listen to, what I play, and what I do when I'm not at a keyboard. Press Enter to go in." }
 ];
 
 /** Things to look at but not go into. Bumping into one gets a line from Jonathan. */
@@ -88,7 +97,7 @@ const town: AreaDef = {
   buildings,
   landmarks: [],
   trees: [[1, 4], [1, 7], [10, 4], [12, 6], [18, 4], [19, 6], [28, 4], [1, 12], [1, 16], [10, 12], [19, 13], [28, 17], [12, 17]],
-  lamps: [[13, 7], [16, 10], [8, 7], [21, 7]],
+  lamps: [[13, 7], [16, 10], [9, 7], [20, 7]],
   flowers: [[11, 5], [17, 5], [2, 9], [11, 14], [18, 11], [20, 15], [2, 14], [29, 13]],
   signs: [
     { at: [16, 6], say: "The sign says: jonzhu.ca, population 1. Open to visitors, recruiters especially." },
@@ -98,7 +107,7 @@ const town: AreaDef = {
   paths(road) {
     for (let x = 0; x < W; x++) { road(x, 8); road(x, 9); }
     for (let y = 3; y < H; y++) { road(14, y); road(15, y); }
-    for (let x = 6; x < 26; x++) road(x, 16);
+    for (let x = 5; x < 25; x++) road(x, 16);
   },
   exits: [{ side: "r", rows: [8, 9], to: "park", say: "Heading east to the rec field..." }],
   start: [14, 9]

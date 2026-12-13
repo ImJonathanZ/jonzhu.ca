@@ -19,15 +19,15 @@ describe("town map", () => {
   });
 
   it("finds a shortest path made of single steps", () => {
-    const path = town.findPath(town.start, [22, 7])!;
+    const path = town.findPath(town.start, [24, 7])!;
     let [x, y] = town.start;
     for (const [nx, ny] of path) {
       expect(Math.abs(nx - x) + Math.abs(ny - y)).toBe(1);
       expect(town.walkable(nx, ny)).toBe(true);
       [x, y] = [nx, ny];
     }
-    /* 8 across the main road, then 2 up to the Workshop door */
-    expect(path).toHaveLength(10);
+    /* 10 across the main road, then 2 up to the Workshop door */
+    expect(path).toHaveLength(12);
   });
 
   it("returns an empty path when already there and null for solid tiles", () => {

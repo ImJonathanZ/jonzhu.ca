@@ -1,4 +1,5 @@
 import { getPalette, type TimeOfDay } from "./palette";
+import { townConfig } from "./config";
 import { drawStatic, drawLights, drawMe, loadArt, FRAMES, type Art, type Facing } from "./draw";
 import {
   T, S, W, H, areas, arrival, byId, hrefFor, prettyName,
@@ -61,6 +62,8 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time: TimeOf
   const start = area.start;
   const me = { x: start[0], y: start[1], px: start[0], py: start[1], fx: start[0], fy: start[1], dir: "d" as Facing, t: 0, moving: false };
   let fadeAt = -1e9;
+  let lastNow = 0;
+  const playing = new Map<Building, number>();
   let autoExit: Exit | null = null;
   let path: Tile[] = [];
   let autoEnter: Building | null = null;
@@ -139,7 +142,14 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time: TimeOf
   function frame(now: number) {
     const bg = bgs.get(area);
     if (bg) ctx.drawImage(bg, 0, 0, W * T, H * T);
-    drawLights(ctx, C, { now, reduce, art, area, lit: (b) => b === hover || b === here });
+    /* Fade each building's animation in while it's hovered (or always, with loopAnimations on). */
+    const dt = Math.min(100, now - (lastNow || now)); lastNow = now;
+    for (const b of area.buildings) {
+      const want = !reduce && (townConfig.loopAnimations || (townConfig.animateOnHover && (b === hover || b === here)));
+      const k = playing.get(b) ?? 0;
+      playing.set(b, Math.max(0, Math.min(1, k + (want ? dt : -dt) / 260)));
+    }
+    drawLights(ctx, C, { now, reduce, art, area, lit: (b) => b === hover || b === here, play: (b) => playing.get(b) ?? 0 });
     if (me.moving) {
       const k = Math.min(1, (now - me.t) / STEP_MS);
       me.fx = me.px + (me.x - me.px) * k; me.fy = me.py + (me.y - me.py) * k;

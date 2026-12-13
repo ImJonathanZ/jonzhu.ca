@@ -1,5 +1,6 @@
 import type { Palette } from "./palette";
 import { T, S, W, H, areas, buildings, tower, type Area, type Building, type Landmark } from "./map";
+import { drawFx, note } from "./fx";
 import meSheet from "./sprites/me.png";
 import treeArt from "./sprites/tree.png";
 import lampArt from "./sprites/lamp.png";
@@ -164,10 +165,12 @@ export interface FrameState {
   area: Area;
   /** Buildings that should glow: the hovered one and the one you're standing at */
   lit: (b: Building) => boolean;
+  /** How far each building's animation has faded in, 0 to 1 */
+  play: (b: Building) => number;
 }
 
 /** Animated parts: twinkling stars, name plates, door arrows and lamps. */
-export function drawLights(ctx: Ctx, C: Palette, { now, reduce, art, area, lit }: FrameState) {
+export function drawLights(ctx: Ctx, C: Palette, { now, reduce, art, area, lit, play }: FrameState) {
   if (C.showStars) for (const st of stars) {
     const a = reduce ? 0.7 : 0.45 + 0.45 * Math.sin(now / 700 + st.phase);
     ctx.fillStyle = `rgba(${C.star},${a.toFixed(2)})`;
@@ -187,6 +190,7 @@ export function drawLights(ctx: Ctx, C: Palette, { now, reduce, art, area, lit }
     ctx.fillStyle = C.deep; ctx.fillRect(nx, ny, tw, 11);
     ctx.fillStyle = C.ink; ctx.fillText(m.name, nx + 4, ny + 8);
   }
+  for (const b of area.buildings) drawFx(ctx, C, b, art.get(b.art), play(b), now);
   for (const b of area.buildings) {
     const on = lit(b);
     if (on) {
@@ -199,7 +203,7 @@ export function drawLights(ctx: Ctx, C: Palette, { now, reduce, art, area, lit }
     /* name plate, just above the art */
     ctx.font = "8px Silkscreen, monospace";
     const tw = Math.ceil(ctx.measureText(b.name).width) + 8;
-    const nx = Math.round(b.x * T + (b.w * T - tw) / 2), ny = Math.max(34, Math.round(artTop(b, art)) - 6);
+    const nx = Math.round(b.x * T + (b.w * T - tw) / 2), ny = Math.max(34, Math.round(artTop(b, art) + (b.plateDrop ?? 0) / S) - 6);
     ctx.fillStyle = on ? C.gold : C.deep; ctx.fillRect(nx, ny, tw, 11);
     ctx.fillStyle = on ? "#14182b" : C.ink; ctx.fillText(b.name, nx + 4, ny + 8);
     if (on) {
@@ -216,22 +220,6 @@ export type Facing = "u" | "d" | "l" | "r";
 /** Rows of the sprite sheet, one per direction, each a walk cycle of FRAMES frames. */
 const ROWS: Record<Facing, number> = { d: 0, l: 1, r: 2, u: 3 };
 export const FRAMES = 4;
-
-/** A small eighth note with a dark outline, so it reads against the night sky. */
-function note(ctx: Ctx, x: number, y: number, a: number, c: string) {
-  const u = 1 / S;
-  const shape = (o: number) => {
-    ctx.fillRect(x + 3 * u - o, y - o, u + 2 * o, 5 * u + 2 * o);
-    ctx.fillRect(x + 4 * u - o, y - o, 2 * u + 2 * o, u + 2 * o);
-    ctx.fillRect(x + 5 * u - o, y + u - o, u + 2 * o, u + 2 * o);
-    ctx.fillRect(x - o, y + 4 * u - o, 4 * u + 2 * o, 2 * u + 2 * o);
-    ctx.fillRect(x + u - o, y + 3 * u - o, 2 * u + 2 * o, 4 * u + 2 * o);
-  };
-  ctx.globalAlpha = a;
-  ctx.fillStyle = "#0d1020"; shape(u);
-  ctx.fillStyle = c; shape(0);
-  ctx.globalAlpha = 1;
-}
 
 /** Little music notes floating up out of the headphones. */
 function drawNotes(ctx: Ctx, C: Palette, cx: number, top: number, now: number) {

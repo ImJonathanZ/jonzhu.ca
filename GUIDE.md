@@ -80,6 +80,8 @@ The home page town is plain TypeScript, not React, so it can draw fast:
 * `src/town/map.ts`: the areas of the map. Each area is a grid (30 by 18 tiles of 16 pixels) with its own buildings, landmarks, trees, lamps, signs and flowers. `town` has the four buildings; walk off its right edge along the main road and you reach `park`, the rec field with the gym and the volleyball court. The file also says where each thing sits, which tiles you can walk on, and pathfinding. Each building also has its colour, its picture and the line Jonathan says at its door. The canvas is drawn at twice that size (`S = 2`) so the pixel art keeps every pixel.
 * `src/town/sprites/`: the pixel art PNGs: grass and path textures, the four buildings, the gym, the volleyball court, the CN Tower, trees, lamps, the sign, and `me.png`, Jonathan's walk cycle (4 rows: down, left, right, up; 4 frames each).
 * `src/town/draw.ts`: draws the grass, paths, buildings, stars, Jonathan and the music notes from his headphones.
+* `src/town/fx.ts`: each building's hover animation: floating books, live screens, radio signal and music notes.
+* `src/town/config.ts`: switches you can flip by hand. Set `loopAnimations` to `true` to play every building's animation all the time, or `animateOnHover` to `false` to turn the hover animations off.
 * `src/town/engine.ts`: the game loop, keyboard and tap input, and walking.
 * `src/town/palette.ts`: the town's colours. Only `night` exists today.
 * `src/components/TownCanvas.tsx` is the bridge that mounts the town inside the React home page.
