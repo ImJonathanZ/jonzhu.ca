@@ -1,4 +1,4 @@
-/* Text version of the resume shown on /resume.html. The PDF lives in public/resume.pdf. */
+/* Text version of the resume shown on /resume. The PDF lives in public/resume.pdf. */
 export interface ResumeEntry {
   title: string;
   meta: string;

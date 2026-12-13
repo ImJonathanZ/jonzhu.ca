@@ -13,7 +13,7 @@ export default function Projects() {
   const [picked, setPicked] = useState(projects[0].id);
   const current = projects.find((p) => p.id === picked) ?? projects[0];
 
-  /* Deep links like /projects.html#zhubot open that item. */
+  /* Deep links like /projects#zhubot open that item. */
   useEffect(() => {
     const h = window.location.hash.replace("#", "");
     if (projects.some((p) => p.id === h)) setPicked(h);

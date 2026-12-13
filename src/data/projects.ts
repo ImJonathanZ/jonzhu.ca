@@ -6,7 +6,7 @@ export interface ProjectLink {
 }
 
 export interface Project {
-  /** Used for the URL hash, e.g. /projects.html#quantum */
+  /** Used for the URL hash, e.g. /projects#quantum */
   id: string;
   /** Short label on the shelf item */
   shelfName: string;

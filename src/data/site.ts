@@ -17,10 +17,10 @@ export interface NavItem {
 
 export const nav: NavItem[] = [
   { id: "town", label: "Town", href: "/" },
-  { id: "library", label: "Library", href: "/about.html" },
-  { id: "workshop", label: "Workshop", href: "/projects.html" },
-  { id: "music", label: "Music Hall", href: "/music.html" },
-  { id: "resume", label: "Resume", href: "/resume.html" }
+  { id: "library", label: "Library", href: "/about" },
+  { id: "workshop", label: "Workshop", href: "/projects" },
+  { id: "music", label: "Music Hall", href: "/music" },
+  { id: "resume", label: "Resume", href: "/resume" }
 ];
 
 export const hrefOf = (id: PageId) => nav.find((n) => n.id === id)!.href;

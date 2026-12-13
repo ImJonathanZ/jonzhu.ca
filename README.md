@@ -13,7 +13,7 @@ My portfolio site: a small pixel town at night. Walk around with the arrow keys 
 
 React 19, TypeScript and Vite, deployed to GitHub Pages with GitHub Actions.
 
-* **Multi page build.** Each page keeps its own URL (`/about.html` and so on), so links and search results from the old static site still work.
+* **Clean URLs.** Each page builds to its own HTML file, which GitHub Pages serves without the extension (`/about`, `/projects`). Old `.html` links still work and get tidied in the address bar.
 * **Prerendered.** After the client build, every page is rendered to static HTML with `react-dom/server` and hydrated in the browser. The content is readable without JavaScript.
 * **Canvas town.** The town in `src/town/` is plain TypeScript: the map and pathfinding (`map.ts`, unit tested), drawing (`draw.ts`), and input plus movement (`engine.ts`). React only mounts it and owns the dialogue box.
 * **Data driven content.** Projects, jobs, skills and resume entries live in `src/data/`, so adding a project is one object, not a block of HTML.
