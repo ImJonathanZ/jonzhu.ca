@@ -77,8 +77,11 @@ How a page comes together, using About as the example:
 
 The home page town is plain TypeScript, not React, so it can draw fast:
 
-* `src/town/map.ts`: the grid (30 by 18 tiles of 16 pixels), where each building, tree, lamp and flower sits, which tiles you can walk on, and pathfinding. Each building also has its colours and the line Jonathan says at its door.
-* `src/town/draw.ts`: draws the grass, paths, buildings, stars and so on.
+* `src/town/map.ts`: the areas of the map. Each area is a grid (30 by 18 tiles of 16 pixels) with its own buildings, landmarks, trees, lamps, signs and flowers. `town` has the four buildings; walk off its right edge along the main road and you reach `park`, the rec field with the gym and the volleyball court. The file also says where each thing sits, which tiles you can walk on, and pathfinding. Each building also has its colour, its picture and the line Jonathan says at its door. The canvas is drawn at twice that size (`S = 2`) so the pixel art keeps every pixel.
+* `src/town/sprites/`: the pixel art PNGs: grass and path textures, the four buildings, the gym, the volleyball court, the CN Tower, trees, lamps, the sign, and `me.png`, Jonathan's walk cycle (4 rows: down, left, right, up; 4 frames each).
+* `src/town/draw.ts`: draws the grass, paths, buildings, stars, Jonathan and the music notes from his headphones.
+* `src/town/fx.ts`: each building's hover animation: floating books, live screens, radio signal and music notes.
+* `src/town/config.ts`: switches you can flip by hand. Set `loopAnimations` to `true` to play every building's animation all the time, or `animateOnHover` to `false` to turn the hover animations off.
 * `src/town/engine.ts`: the game loop, keyboard and tap input, and walking.
 * `src/town/palette.ts`: the town's colours. Only `night` exists today.
 * `src/components/TownCanvas.tsx` is the bridge that mounts the town inside the React home page.
@@ -99,7 +102,7 @@ The home page town is plain TypeScript, not React, so it can draw fast:
 | The resume PDF | Replace `public/resume.pdf` (keep the same name) |
 | Intro text at the top of a page | That page in `src/pages/`, inside `<Scene>` |
 | Site colours and fonts | Top of `src/styles/global.css` (the `--gold`, `--ink` and other variables) |
-| Building colours, positions, door lines | `src/town/map.ts` (the `buildings` list) |
+| Building colours, pictures, positions, door lines | `src/town/map.ts` (the `buildings` list, and the `town` and `park` areas) |
 | Town sky, grass, trees, lights | `src/town/palette.ts` |
 | Page titles and link preview text | The matching `.html` file at the top of the repo |
 | Small pixel icons | `src/data/pixels.ts`, or the `icon` field on a project |
@@ -160,8 +163,8 @@ Try these in order. Each one teaches a new piece.
 2. **Change a colour.** Change `--gold` at the top of `src/styles/global.css`. See how many places use it. (CSS variables)
 3. **Edit a project.** Change a project's `keeper` line in `src/data/projects.ts`, then click that project in the Workshop. (Data driven content)
 4. **Add a fake project.** Copy a project object, give it a new `id` and title, and see it appear on the shelf. Delete it after. (Lists and `map`)
-5. **Recolour a building.** Change the `wall2` and `roof` colours of a building in `src/town/map.ts`. Notice the nav tab changes colour too, because `Layout.tsx` reads the same value. (Sharing data between files)
-6. **Move a tree.** Change a pair of numbers in `trees` in `src/town/map.ts`, then run `npm test`. (Canvas grid and tests)
+5. **Recolour a building.** Change the `wall2` colour of a building in `src/town/map.ts`. Notice the nav tab changes colour too, because `Layout.tsx` reads the same value. (Sharing data between files)
+6. **Move a tree.** Change a pair of numbers in the `trees` of an area in `src/town/map.ts`, then run `npm test`. (Canvas grid and tests)
 7. **Ship one for real.** Make a small real improvement on a branch and take it all the way through a pull request and squash merge. (Git workflow)
 8. **Bigger challenge.** Add a `day` palette in `src/town/palette.ts` and pick it based on the visitor's local time. The comment at the top of that file explains the plan.
 

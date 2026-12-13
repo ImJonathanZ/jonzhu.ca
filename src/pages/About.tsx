@@ -1,7 +1,7 @@
 import { Layout } from "../components/Layout";
 import { BackLink, NextLink, Scene } from "../components/Scene";
 import { Tiles } from "../components/Tiles";
-import { buildingIcons } from "../data/pixels";
+import { buildingArt } from "../data/pixels";
 import { books, offDuty, skillScrolls } from "../data/library";
 import { hrefOf } from "../data/site";
 
@@ -9,7 +9,7 @@ export default function About() {
   return (
     <Layout current="library" mainClassName="wrap">
       <BackLink />
-      <Scene icon={buildingIcons.library} title="The Library">
+      <Scene art={buildingArt.library} title="The Library">
         Hi, I'm Jonathan. I turn messy data into dashboards and pipelines people actually use, and I build software on the side because it's fun. Every job and degree so far is a book on this shelf.
       </Scene>
 
