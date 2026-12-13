@@ -1,8 +1,8 @@
 import { getPalette, type TimeOfDay } from "./palette";
 import { drawStatic, drawLights, drawMe, loadArt, FRAMES, type Art, type Facing } from "./draw";
 import {
-  T, S, W, H, byId, sign, start, walkable, findPath, buildingAt, buildingAtDoor, landmarkAt, hrefFor, prettyName,
-  type Building, type BuildingId, type Tile
+  T, S, W, H, areas, arrival, byId, hrefFor, prettyName,
+  type Area, type Building, type BuildingId, type Exit, type Tile
 } from "./map";
 
 export interface TownHooks {
@@ -42,18 +42,26 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time: TimeOf
   /* The ground, buildings and landmarks never move: draw them once, and again when the art arrives. */
   let art: Art = new Map();
   let alive = true;
-  const bg = document.createElement("canvas");
-  bg.width = W * T * S; bg.height = H * T * S;
-  const paintBg = () => {
-    const g = bg.getContext("2d")!;
-    g.setTransform(S, 0, 0, S, 0, 0);
-    g.imageSmoothingEnabled = false;
-    drawStatic(g, C, art);
+  const bgs = new Map<Area, HTMLCanvasElement>();
+  const paintBgs = () => {
+    for (const a of Object.values(areas)) {
+      const bg = bgs.get(a) ?? document.createElement("canvas");
+      bg.width = W * T * S; bg.height = H * T * S;
+      const g = bg.getContext("2d")!;
+      g.setTransform(S, 0, 0, S, 0, 0);
+      g.imageSmoothingEnabled = false;
+      drawStatic(g, C, art, a);
+      bgs.set(a, bg);
+    }
   };
-  paintBg();
-  loadArt().then((a) => { if (alive) { art = a; paintBg(); } }).catch(() => {});
+  paintBgs();
+  loadArt().then((a) => { if (alive) { art = a; paintBgs(); } }).catch(() => {});
 
+  let area: Area = areas.town;
+  const start = area.start;
   const me = { x: start[0], y: start[1], px: start[0], py: start[1], fx: start[0], fy: start[1], dir: "d" as Facing, t: 0, moving: false };
+  let fadeAt = -1e9;
+  let autoExit: Exit | null = null;
   let path: Tile[] = [];
   let autoEnter: Building | null = null;
   let here: Building | null = null;
@@ -66,25 +74,39 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time: TimeOf
   function stepTo(dx: number, dy: number, now: number) {
     me.dir = dx < 0 ? "l" : dx > 0 ? "r" : dy < 0 ? "u" : "d";
     const nx = me.x + dx, ny = me.y + dy;
-    if (!walkable(nx, ny)) { bump(nx, ny); return; }
+    const exit = area.exitFrom(me.x, me.y, dx);
+    if (exit) { travel(exit, now); return; }
+    if (!area.walkable(nx, ny)) { bump(nx, ny); return; }
     me.px = me.x; me.py = me.y; me.x = nx; me.y = ny; me.t = now; me.moving = true;
+  }
+
+  /** Walk off the edge into the next area, and in from the other side. */
+  function travel(exit: Exit, now: number) {
+    const [ax, ay] = arrival(exit, me.y);
+    area = areas[exit.to];
+    here = null; hover = null; autoExit = null; path = [];
+    me.px = ax + (exit.side === "r" ? -1 : 1); me.py = ay; me.x = ax; me.y = ay; me.t = now; me.moving = true;
+    fadeAt = reduce ? -1e9 : now;
+    hooks.talk(exit.say);
+    hooks.mark(null);
   }
 
   function next(now: number) {
     const n = path.shift();
     if (n) { stepTo(n[0] - me.x, n[1] - me.y, now); return; }
+    if (autoExit) { stepTo(autoExit.side === "r" ? 1 : -1, 0, now); return; }
     if (held) stepTo(held[0], held[1], now);
   }
 
   function bump(x: number, y: number) {
-    const m = landmarkAt(x, y);
-    if (x === sign[0] && y === sign[1]) hooks.talk("The sign says: jonzhu.ca, population 1. Open to visitors, recruiters especially.");
+    const sg = area.signAt(x, y), m = area.landmarkAt(x, y);
+    if (sg) hooks.talk(sg.say);
     else if (m) hooks.talk(m.say);
     else if (y === 2) hooks.talk("Just hedges up there, and the CN Tower over them. I'm from Toronto.");
   }
 
   function arrived() {
-    const b = buildingAtDoor(me.x, me.y);
+    const b = area.buildingAtDoor(me.x, me.y);
     if (b !== here) {
       here = b;
       if (b) { hooks.talk(b.say.replace("Press Enter", touchy ? "Tap again" : "Press Enter")); hooks.mark(b.id); }
@@ -100,7 +122,14 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time: TimeOf
   }
 
   function walkToBuilding(b: Building) {
-    const p = findPath([me.x, me.y], b.door);
+    if (!area.buildings.includes(b)) {
+      /* Every building is in town: come back from the rec field first. */
+      const back = area.exits.find((e) => e.to === "town");
+      if (!back) return;
+      travel(back, performance.now());
+      me.moving = false; me.px = me.x; me.py = me.y;
+    }
+    const p = area.findPath([me.x, me.y], b.door);
     if (!p) return;
     if (!p.length) { go(b); return; }
     path = p; autoEnter = b; held = null;
@@ -108,8 +137,9 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time: TimeOf
   }
 
   function frame(now: number) {
-    ctx.drawImage(bg, 0, 0, W * T, H * T);
-    drawLights(ctx, C, { now, reduce, art, lit: (b) => b === hover || b === here });
+    const bg = bgs.get(area);
+    if (bg) ctx.drawImage(bg, 0, 0, W * T, H * T);
+    drawLights(ctx, C, { now, reduce, art, area, lit: (b) => b === hover || b === here });
     if (me.moving) {
       const k = Math.min(1, (now - me.t) / STEP_MS);
       me.fx = me.px + (me.x - me.px) * k; me.fy = me.py + (me.y - me.py) * k;
@@ -118,6 +148,8 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time: TimeOf
     if (!me.moving) next(now);
     const fr = me.moving ? Math.floor(now / 120) % FRAMES : 0;
     drawMe(ctx, C, art, me.fx * T, me.fy * T, me.dir, fr, now, reduce);
+    const fade = 1 - (now - fadeAt) / 420;
+    if (fade > 0) { ctx.fillStyle = `rgba(13,16,32,${fade.toFixed(2)})`; ctx.fillRect(0, 0, W * T, H * T); }
     raf = requestAnimationFrame(frame);
   }
 
@@ -129,22 +161,25 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time: TimeOf
   function onPointerDown(e: PointerEvent) {
     touchy = e.pointerType === "touch";
     const [tx, ty] = tileAt(e);
-    const b = buildingAt(tx, ty);
+    const b = area.buildingAt(tx, ty);
     if (b) { if (here === b) go(b); else walkToBuilding(b); return; }
-    const m = landmarkAt(tx, ty);
-    if (m) { bump(tx, ty); return; }
-    if (tx === sign[0] && ty === sign[1]) {
-      const p0 = findPath([me.x, me.y], [sign[0], sign[1] + 1]);
-      if (p0) path = p0;
-      bump(sign[0], sign[1]);
+    if (area.landmarkAt(tx, ty)) { bump(tx, ty); return; }
+    if (area.signAt(tx, ty)) {
+      const p0 = area.findPath([me.x, me.y], [tx, ty + 1]);
+      if (p0) { path = p0; autoEnter = null; autoExit = null; }
+      bump(tx, ty);
       return;
     }
-    const p = findPath([me.x, me.y], [tx, ty]);
-    if (p) { path = p; autoEnter = null; held = null; }
+    const p = area.findPath([me.x, me.y], [tx, ty]);
+    if (p) {
+      path = p; autoEnter = null; held = null;
+      /* Tapping the road at the edge of the map keeps going into the next area. */
+      autoExit = tx === 0 || tx === W - 1 ? area.exitFrom(tx, ty, tx === 0 ? -1 : 1) : null;
+    }
   }
 
   function onPointerMove(e: PointerEvent) {
-    const b = buildingAt(...tileAt(e));
+    const b = area.buildingAt(...tileAt(e));
     hover = b;
     cv.style.cursor = b ? "pointer" : "crosshair";
   }
@@ -162,7 +197,7 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time: TimeOf
     if (d) {
       if (!mapVisible()) return;
       e.preventDefault();
-      held = d; path = []; autoEnter = null;
+      held = d; path = []; autoEnter = null; autoExit = null;
       if (!me.moving) stepTo(d[0], d[1], performance.now());
       return;
     }
@@ -191,7 +226,7 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time: TimeOf
   document.fonts?.load("8px Silkscreen").catch(() => {});
 
   return {
-    setHover(id) { hover = id ? byId[id] : null; },
+    setHover(id) { hover = id && area.buildings.includes(byId[id]) ? byId[id] : null; },
     visit(id) {
       const b = byId[id];
       /* Reduced motion skips the walk and goes straight in. */

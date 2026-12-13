@@ -1,9 +1,11 @@
 import type { Palette } from "./palette";
-import { T, S, W, H, buildings, landmarks, tower, grid, trees, lamps, sign, flowers, type Building } from "./map";
+import { T, S, W, H, areas, buildings, tower, type Area, type Building, type Landmark } from "./map";
 import meSheet from "./sprites/me.png";
 import treeArt from "./sprites/tree.png";
 import lampArt from "./sprites/lamp.png";
 import signArt from "./sprites/sign.png";
+import grassArt from "./sprites/grass.png";
+import pathArt from "./sprites/path.png";
 
 /** Deterministic pseudo random number in [0, 1), so the grass looks the same every visit. */
 const rnd = (i: number) => { const s = Math.sin(i * 12.9898) * 43758.5453; return s - Math.floor(s); };
@@ -14,7 +16,8 @@ type Ctx = CanvasRenderingContext2D;
 export type Art = Map<string, HTMLImageElement>;
 
 export function loadArt(): Promise<Art> {
-  const urls = [...buildings.map((b) => b.art), ...landmarks.map((m) => m.art), tower.art, meSheet, treeArt, lampArt, signArt];
+  const marks = Object.values(areas).flatMap((a) => a.landmarks.map((m) => m.art));
+  const urls = [...buildings.map((b) => b.art), ...marks, tower.art, meSheet, treeArt, lampArt, signArt, grassArt, pathArt];
   return Promise.all(urls.map((u) => new Promise<[string, HTMLImageElement]>((ok, fail) => {
     const img = new Image();
     img.onload = () => ok([u, img]);
@@ -32,63 +35,97 @@ function stand(g: Ctx, img: HTMLImageElement, cx: number, bottom: number) {
   g.drawImage(img, snap(cx - w / 2), snap(bottom - h), w, h);
 }
 
-/** Where a building's art starts at the top, in pixels. */
-export function artTop(b: Building, art: Art): number {
+/** Where a building's or landmark's art starts at the/** Where a building's or landmark's art starts at the top, in pixels. */
+export function artTop(b: Building | Landmark, art: Art): number {
   const img = art.get(b.art);
   return img ? (b.y + b.h) * T - img.height / S : b.y * T;
 }
 
-/** Everything that never moves, drawn once onto an offscreen canvas (already scaled by S). */
-export function drawStatic(g: Ctx, C: Palette, art: Art) {
-  const r = (c: string, x: number, y: number, w: number, h: number) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
-  const { kind } = grid;
-  r(C.grass, 0, 0, W * T, H * T);
-  for (let i = 0; i < 520; i++) {
-    const gx = Math.floor(rnd(i) * W * T), gy = 3 * T + Math.floor(rnd(i + 999) * (H - 3) * T);
-    r(rnd(i + 7) > 0.5 ? C.grass2 : C.grass3, gx, gy, 2, 2);
-  }
+/** A texture that repeats at one real pixel per texture pixel, or a flat colour until it loads. */
+function fill(g: Ctx, img: HTMLImageElement | undefined, flat: string): string | CanvasPattern {
+  const pat = img && g.createPattern(img, "repeat");
+  if (!pat) return flat;
+  pat.setTransform(new DOMMatrix().scale(1 / S));
+  return pat;
+}
+
+/** Everything that never moves in an area, drawn once onto an offscreen canvas (already scaled by S). */
+export function drawStatic(g: Ctx, C: Palette, art: Art, area: Area) {
+  const r = (c: string | CanvasPattern, x: number, y: number, w: number, h: number) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+  const { kind } = area;
+  const u = 1 / S;
+  const grass = fill(g, art.get(grassArt), C.grass), dirt = fill(g, art.get(pathArt), C.path);
+  r(grass, 0, 0, W * T, H * T);
   /* sky, moon and the CN Tower peeking over the hedge */
   r(C.sky, 0, 0, W * T, 2 * T);
   r(C.sky2, 0, 2 * T - 6, W * T, 6);
-  r(C.moonShade, 352, 6, 12, 12); r(C.moon, 352, 8, 12, 8); r(C.sky, 359, 5, 8, 9);
+  /* a crescent moon, one real pixel at a time */
+  for (let i = -14; i <= 14; i++) for (let j = -14; j <= 14; j++) {
+    const lit = i * i + j * j <= 196, bite = (i - 6) * (i - 6) + (j + 4) * (j + 4) <= 150;
+    if (lit && !bite) r(i * i + j * j > 150 ? C.moonShade : C.moon, 360 + i * u, 14 + j * u, u, u);
+  }
   const cn = art.get(tower.art);
-  if (cn) stand(g, cn, tower.x, 3 * T + 2);
+  if (cn) stand(g, cn, tower.x, 3 * T - 1);
   /* hedge */
   for (let x = 0; x < W; x++) { r(C.hedge, x * T, 2 * T, T, T); r(C.hedge2, x * T + 2, 2 * T + 3, 5, 5); r(C.hedge2, x * T + 9, 2 * T + 7, 5, 5); }
-  /* paths */
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const k = kind[y][x];
-    if (k === "p" || k === "door") {
-      r(C.path, x * T, y * T, T, T);
-      if (rnd(x * 31 + y) > 0.55) r(C.path2, x * T + 3 + Math.floor(rnd(x + y * 7) * 8), y * T + 4 + Math.floor(rnd(x * 3 + y) * 8), 4, 3);
+  r("rgba(0,0,0,.25)", 0, 3 * T, W * T, 2);
+  /* paths, with a ragged grass edge so they sit in the lawn instead of on it */
+  const isPath = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && (kind[y][x] === "p" || kind[y][x] === "door");
+  const offMap = (x: number) => x < 0 || x >= W;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (isPath(x, y)) r(dirt, x * T, y * T, T, T);
+  if (area.plaza) {
+    const [px, py] = area.plaza;
+    r("rgba(0,0,0,.12)", px * T + 8, py * T + 8, 3 * T, 3 * T);
+    r(dirt, px * T + 9, py * T + 9, 3 * T - 2, 3 * T - 2);
+  }
+  for (let y = 3; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!isPath(x, y)) continue;
+    const sides: [number, number, boolean][] = [[0, -1, true], [0, 1, true], [-1, 0, false], [1, 0, false]];
+    for (const [dx, dy, horiz] of sides) {
+      const nx = x + dx, ny = y + dy;
+      if (isPath(nx, ny) || offMap(nx) || ny < 3) continue;
+      for (let i = 0; i < T * S; i++) {
+        const n = rnd(x * 977 + y * 131 + i * 7 + dx * 3 + dy * 5);
+        const depth = (1 + Math.floor(n * 3)) * u;
+        const shade = n > 0.8 ? 2 * u : u;
+        const a = i * u;
+        if (horiz) {
+          const ey = dy < 0 ? y * T : (y + 1) * T - depth;
+          r("rgba(0,0,0,.28)", x * T + a, dy < 0 ? ey + depth : ey - shade, u, shade);
+          r(grass, x * T + a, ey, u, depth);
+        } else {
+          const ex = dx < 0 ? x * T : (x + 1) * T - depth;
+          r("rgba(0,0,0,.28)", dx < 0 ? ex + depth : ex - shade, y * T + a, shade, u);
+          r(grass, ex, y * T + a, depth, u);
+        }
+      }
     }
   }
-  /* path edges */
-  for (let y = 3; y < H; y++) for (let x = 0; x < W; x++) {
-    if (kind[y][x] !== "p") continue;
-    const grassy = (k: string) => k === "g" || k === "tree" || k === "lamp" || k === "sign";
-    if (y > 0 && grassy(kind[y - 1][x])) r(C.edge, x * T, y * T, T, 2);
-    if (y < H - 1 && grassy(kind[y + 1][x])) r(C.edge, x * T, y * T + T - 2, T, 2);
-    if (x > 0 && grassy(kind[y][x - 1])) r(C.edge, x * T, y * T, 2, T);
-    if (x < W - 1 && grassy(kind[y][x + 1])) r(C.edge, x * T + T - 2, y * T, 2, T);
-  }
-  /* plaza where the two roads cross */
-  r(C.path2, 13 * T + 8, 7 * T + 8, 3 * T, 3 * T);
-  r(C.path, 13 * T + 10, 7 * T + 10, 3 * T - 4, 3 * T - 4);
   /* flowers */
-  flowers.forEach(([fx, fy], n) => {
+  area.flowers.forEach(([fx, fy], n) => {
     const c = ["#d9a65c", "#c97b8a", "#9cc5a1", "#e9e4d4"][n % 4];
-    r(c, fx * T + 4, fy * T + 5, 2, 2); r(c, fx * T + 10, fy * T + 9, 2, 2); r(c, fx * T + 6, fy * T + 11, 2, 2);
+    r(c, fx * T + 4, fy * T + 5, 1, 1); r(c, fx * T + 10, fy * T + 9, 1, 1); r(c, fx * T + 6, fy * T + 11, 1, 1);
+    r(c, fx * T + 12, fy * T + 4, 1, 1);
   });
-  /* buildings, landmarks, trees and the sign, back to front */
+  /* buildings, landmarks, trees, lamps and signs, back to front */
   const things: [number, () => void][] = [];
-  for (const b of [...buildings, ...landmarks]) {
+  for (const b of [...area.buildings, ...area.landmarks]) {
     const img = art.get(b.art);
-    if (img) things.push([(b.y + b.h) * T, () => stand(g, img, (b.x + b.w / 2) * T, (b.y + b.h) * T)]);
-    else things.push([(b.y + b.h) * T, () => placeholder(r, b, C)]);
+    const cx = (b.x + b.w / 2) * T, base = (b.y + b.h) * T;
+    things.push([base, () => {
+      /* a soft contact shadow, so the art sits on the grass */
+      const w = img ? img.width / S : b.w * T;
+      const sh = g.createRadialGradient(cx, base - 4, 2, cx, base - 4, w * 0.55);
+      sh.addColorStop(0, "rgba(0,0,0,.42)"); sh.addColorStop(1, "rgba(0,0,0,0)");
+      g.save(); g.translate(cx, base - 4); g.scale(1, 0.32); g.translate(-cx, -(base - 4));
+      g.fillStyle = sh; g.fillRect(cx - w * 0.6, base - 4 - w * 0.6, w * 1.2, w * 1.2);
+      g.restore();
+      if (img) stand(g, img, cx, base + 1);
+      else placeholder(r, b, C);
+    }]);
   }
   const tree = art.get(treeArt), lamp = art.get(lampArt), post = art.get(signArt);
-  for (const [tx, ty] of trees) things.push([ty * T + T, () => {
+  for (const [tx, ty] of area.trees) things.push([ty * T + T, () => {
     const px = tx * T, py = ty * T;
     if (tree) { stand(g, tree, px + T / 2, py + T); return; }
     r(C.shadow, px + 1, py + 12, 14, 4);
@@ -96,11 +133,11 @@ export function drawStatic(g: Ctx, C: Palette, art: Art) {
     r(C.tree, px + 1, py - 4, 14, 14);
     r(C.tree2, px + 3, py - 6, 9, 9);
   }]);
-  for (const [tx, ty] of lamps) things.push([ty * T + T, () => {
+  for (const [tx, ty] of area.lamps) things.push([ty * T + T, () => {
     if (lamp) stand(g, lamp, tx * T + T / 2, ty * T + T);
   }]);
-  things.push([sign[1] * T + T, () => {
-    const sx = sign[0] * T, sy = sign[1] * T;
+  for (const sg of area.signs) things.push([sg.at[1] * T + T, () => {
+    const sx = sg.at[0] * T, sy = sg.at[1] * T;
     if (post) { stand(g, post, sx + T / 2, sy + T); return; }
     r(C.trunk, sx + 7, sy + 6, 2, 10);
     r("#7a5b43", sx + 1, sy + 1, 14, 8);
@@ -110,7 +147,6 @@ export function drawStatic(g: Ctx, C: Palette, art: Art) {
 
 /** A plain block in the art's place, for the moment before the images arrive. */
 function placeholder(r: (c: string, x: number, y: number, w: number, h: number) => void, b: { x: number; y: number; w: number; h: number }, C: Palette) {
-  r(C.shadow, b.x * T + 4, (b.y + b.h) * T - 4, b.w * T - 8, 4);
   r(C.deep, b.x * T + 6, b.y * T + 8, b.w * T - 12, b.h * T - 12);
 }
 
@@ -125,25 +161,33 @@ export interface FrameState {
   now: number;
   reduce: boolean;
   art: Art;
+  area: Area;
   /** Buildings that should glow: the hovered one and the one you're standing at */
   lit: (b: Building) => boolean;
 }
 
 /** Animated parts: twinkling stars, name plates, door arrows and lamps. */
-export function drawLights(ctx: Ctx, C: Palette, { now, reduce, art, lit }: FrameState) {
+export function drawLights(ctx: Ctx, C: Palette, { now, reduce, art, area, lit }: FrameState) {
   if (C.showStars) for (const st of stars) {
     const a = reduce ? 0.7 : 0.45 + 0.45 * Math.sin(now / 700 + st.phase);
     ctx.fillStyle = `rgba(${C.star},${a.toFixed(2)})`;
     ctx.fillRect(st.x, st.y, 1, 1);
   }
-  lamps.forEach(([tx, ty], i) => {
+  area.lamps.forEach(([tx, ty], i) => {
     const lx = tx * T, ly = ty * T;
     const f = reduce ? 0.2 : 0.17 + 0.04 * Math.sin(now / 300 + i);
     const gr = ctx.createRadialGradient(lx + 8, ly - 2, 1, lx + 8, ly - 2, 26);
     gr.addColorStop(0, `${C.glow}${f.toFixed(2)})`); gr.addColorStop(1, `${C.glow}0)`);
     ctx.fillStyle = gr; ctx.fillRect(lx - 20, ly - 24, 56, 56);
   });
-  for (const b of buildings) {
+  ctx.font = "8px Silkscreen, monospace";
+  for (const m of area.landmarks) {
+    const tw = Math.ceil(ctx.measureText(m.name).width) + 8;
+    const nx = Math.round(m.x * T + (m.w * T - tw) / 2), ny = Math.max(34, Math.round(artTop(m, art)) - 6);
+    ctx.fillStyle = C.deep; ctx.fillRect(nx, ny, tw, 11);
+    ctx.fillStyle = C.ink; ctx.fillText(m.name, nx + 4, ny + 8);
+  }
+  for (const b of area.buildings) {
     const on = lit(b);
     if (on) {
       /* warm light spilling out of the door */
