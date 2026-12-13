@@ -39,7 +39,7 @@ export const TownCanvas = forwardRef<TownCanvasHandle, Props>(function TownCanva
       ref={canvas}
       width={W * T}
       height={H * T}
-      aria-label="A pixel town at night. Buildings: Library (About), Workshop (Projects), Music Hall (Music), Post Office (Resume and contact). Use the links below the map to visit them."
+      aria-label="A pixel town at night. Buildings: Library (About), Workshop (Projects), Post Office (Resume and contact), Music Hall (Music). Use the links below the map to visit them."
     />
   );
 });
