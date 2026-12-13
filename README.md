@@ -9,6 +9,8 @@ My portfolio site: a small pixel town at night. Walk around with the arrow keys 
 | Music Hall | Music, games and hobbies |
 | Post Office | Resume |
 
+New to the code? [GUIDE.md](GUIDE.md) walks through running it locally, where everything lives and how to ship a change.
+
 ## Stack
 
 React 19, TypeScript and Vite, deployed to GitHub Pages with GitHub Actions.
