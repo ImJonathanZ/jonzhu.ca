@@ -1,11 +1,14 @@
-import type { Rect } from "../components/PixelArt";
+/* Pixel art shown on the inner pages, shared with the town so everything matches. */
+import libraryArt from "../town/sprites/library.png";
+import workshopArt from "../town/sprites/workshop.png";
+import musicArt from "../town/sprites/music.png";
+import meFront from "../town/sprites/me-front.png";
 
-/* Hand placed pixel art, stored as [x, y, width, height, fill] rectangles. */
-
-export const buildingIcons: Record<"library" | "workshop" | "music", Rect[]> = {
-  library: [[1,5,28,5,"#4a2d3b"], [3,10,24,18,"#8b3a3a"], [6,13,5,5,"#d9a65c"], [19,13,5,5,"#d9a65c"], [12,19,6,9,"#2a1c14"], [5,2,20,3,"#3b2430"]],
-  workshop: [[1,5,28,5,"#4b4757"], [3,10,24,18,"#6b4f3a"], [6,13,5,5,"#d9a65c"], [19,13,5,5,"#d9a65c"], [12,18,6,10,"#2a1c14"], [12,1,6,4,"#9cc5a1"]],
-  music: [[1,5,28,5,"#383550"], [3,10,24,18,"#5c3f5a"], [6,13,5,5,"#d9a65c"], [19,13,5,5,"#d9a65c"], [12,18,6,10,"#2a1c14"], [13,1,2,4,"#d9a65c"], [15,1,3,1,"#d9a65c"], [11,3,3,2,"#d9a65c"]]
+export const buildingArt: Record<"library" | "workshop" | "music", string> = {
+  library: libraryArt,
+  workshop: workshopArt,
+  music: musicArt
 };
 
-export const meOnStage: Rect[] = [[4,1,8,7,"#e2b98f"], [4,0,8,2,"#1b1715"], [6,4,1,1,"#151826"], [9,4,1,1,"#151826"], [4,-1,8,1,"#a0763a"], [2,3,2,4,"#d9a65c"], [12,3,2,4,"#d9a65c"], [3,0,1,3,"#a0763a"], [12,0,1,3,"#a0763a"], [4,8,8,7,"#9cc5a1"], [2,9,2,5,"#e2b98f"], [12,9,2,5,"#e2b98f"], [5,15,2,5,"#3b4458"], [9,15,2,5,"#3b4458"], [4,20,3,2,"#151826"], [9,20,3,2,"#151826"]];
+/** Jonathan facing the front, for the Music Hall stage */
+export const meOnStage = meFront;

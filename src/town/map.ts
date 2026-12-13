@@ -1,7 +1,16 @@
 import { hrefOf, type PageId } from "../data/site";
+import libraryArt from "./sprites/library.png";
+import workshopArt from "./sprites/workshop.png";
+import postArt from "./sprites/post.png";
+import musicArt from "./sprites/music.png";
+import gymArt from "./sprites/gym.png";
+import courtArt from "./sprites/court.png";
+import towerArt from "./sprites/cntower.png";
 
-/* The town grid: 30 x 18 tiles of 16 px, drawn on a 480 x 288 canvas. */
+/* The town grid: 30 x 18 tiles of 16 px. The canvas is drawn at S times that
+   (960 x 576), so the pixel art keeps every one of its pixels. */
 export const T = 16;
+export const S = 2;
 export const W = 30;
 export const H = 18;
 
@@ -11,41 +20,58 @@ export type BuildingId = "library" | "workshop" | "music" | "post";
 export interface Building {
   id: BuildingId;
   name: string;
-  /** Position and size in tiles */
+  /** Position and size in tiles. Solid ground, so you never walk behind the art. */
   x: number; y: number; w: number; h: number;
   /** The tile you step onto to go inside */
   door: Tile;
   page: PageId;
-  wall: string; wall2: string; roof: string; roof2: string;
+  /** The building's main colour. Its nav tab and place button are filled with it. */
+  wall2: string;
+  /** The pixel art, drawn centred on the footprint and standing on its bottom edge */
+  art: string;
   /** What Jonathan says when you stand at the door */
   say: string;
 }
 
 export const buildings: Building[] = [
-  { id: "library", name: "LIBRARY", x: 3, y: 3, w: 6, h: 4, door: [6, 6], page: "library",
-    wall: "#7a3535", wall2: "#8b3a3a", roof: "#3b2430", roof2: "#4a2d3b",
-    say: "The Library. Every job and degree is a book on the shelf, from my first co-op to my MEng. Press Enter to go in." },
-  { id: "workshop", name: "WORKSHOP", x: 21, y: 3, w: 6, h: 4, door: [24, 6], page: "workshop",
-    wall: "#6b4f3a", wall2: "#7a5b43", roof: "#3d3a46", roof2: "#4b4757",
-    say: "The Workshop. Projects are on the shelves: research, full stack apps, a Discord bot and two games. Press Enter to browse." },
-  { id: "music", name: "MUSIC HALL", x: 20, y: 12, w: 6, h: 4, door: [23, 15], page: "music",
-    wall: "#5c3f5a", wall2: "#6a4a68", roof: "#2c2a3e", roof2: "#383550",
-    say: "The Music Hall. What I listen to, what I play, and what I do when I'm not at a keyboard. Press Enter to go in." },
-  { id: "post", name: "POST OFFICE", x: 4, y: 13, w: 5, h: 3, door: [6, 15], page: "resume",
-    wall: "#4f5a6b", wall2: "#5b6779", roof: "#2a3040", roof2: "#353c50",
-    say: "The Post Office. Grab my resume, or send me a letter (email works too). Press Enter to go in." }
+  { id: "library", name: "LIBRARY", x: 3, y: 3, w: 6, h: 5, door: [5, 7], page: "library", wall2: "#6d453b", art: libraryArt,
+    say: "The Library. Waterloo and OTU banners out front, and every job and degree is a book on the shelf. Press Enter to go in." },
+  { id: "workshop", name: "WORKSHOP", x: 21, y: 3, w: 6, h: 5, door: [22, 7], page: "workshop", wall2: "#594666", art: workshopArt,
+    say: "The Workshop. Monitors, a PC, a PS5 and a lot of RGB. Projects are on the desk: research, full stack apps, a Discord bot and two games. Press Enter to browse." },
+  { id: "post", name: "POST OFFICE", x: 3, y: 10, w: 6, h: 6, door: [6, 15], page: "resume", wall2: "#89403d", art: postArt,
+    say: "The Post Office, broadcasting on all frequencies. Grab my resume, or send me a message (email works too). Press Enter to go in." },
+  { id: "music", name: "MUSIC HALL", x: 22, y: 10, w: 6, h: 6, door: [25, 15], page: "music", wall2: "#3f5a3c", art: musicArt,
+    say: "The Music Hall, an open air stage. What I listen to, what I play, and what I do when I'm not at a keyboard. Press Enter to go in." }
 ];
+
+/** Things to look at but not go into. Bumping into one gets a line from Jonathan. */
+export interface Landmark {
+  id: string;
+  x: number; y: number; w: number; h: number;
+  art: string;
+  say: string;
+}
+
+export const landmarks: Landmark[] = [
+  { id: "gym", x: 9, y: 12, w: 4, h: 4, art: gymArt,
+    say: "The gym. Squat rack, a barbell and some dumbbells. This is where the weight training happens." },
+  { id: "court", x: 16, y: 12, w: 5, h: 4, art: courtArt,
+    say: "The volleyball court. I play middle and outside hitter, not setter." }
+];
+
+/** The CN Tower on the skyline, centred on this x in pixels: I'm from Toronto. */
+export const tower = { x: 240, art: towerArt };
 
 export const hrefFor = (b: Building) => hrefOf(b.page);
 export const byId = Object.fromEntries(buildings.map((b) => [b.id, b])) as Record<BuildingId, Building>;
 
-export type Kind = "g" | "sky" | "hedge" | "p" | "b" | "door" | "tree" | "lamp" | "sign";
+export type Kind = "g" | "sky" | "hedge" | "p" | "b" | "door" | "tree" | "lamp" | "sign" | "mark";
 
-export const trees: Tile[] = [[1, 4], [1, 7], [11, 4], [12, 7], [18, 4], [17, 7], [28, 5], [28, 8], [1, 16], [11, 15], [12, 13], [18, 14], [27, 14], [28, 16], [10, 3], [19, 3]];
-export const lamps: Tile[] = [[13, 9], [16, 12], [8, 9], [21, 9]];
-export const sign: Tile = [16, 8];
-export const flowers: Tile[] = [[9, 12], [10, 13], [2, 11], [26, 9], [19, 12], [12, 17], [17, 13], [3, 9]];
-export const start: Tile = [14, 10];
+export const trees: Tile[] = [[1, 4], [1, 7], [10, 4], [12, 6], [18, 4], [19, 6], [28, 4], [28, 7], [1, 12], [1, 16], [28, 17], [13, 17]];
+export const lamps: Tile[] = [[13, 7], [16, 10], [8, 7], [21, 7]];
+export const sign: Tile = [16, 6];
+export const flowers: Tile[] = [[11, 5], [17, 5], [2, 9], [27, 9], [10, 17], [19, 17], [2, 14], [29, 13]];
+export const start: Tile = [14, 9];
 
 /** Build the tile grid: what each tile is and whether you can walk on it. */
 function buildGrid() {
@@ -59,13 +85,15 @@ function buildGrid() {
     if (x >= 0 && y >= 0 && x < W && y < H) { kind[y][x] = k; solid[y][x] = s; }
   };
   for (let x = 0; x < W; x++) { set(x, 0, "sky", true); set(x, 1, "sky", true); set(x, 2, "hedge", true); }
-  for (let x = 0; x < W; x++) { set(x, 10, "p", false); set(x, 11, "p", false); }
+  for (let x = 0; x < W; x++) { set(x, 8, "p", false); set(x, 9, "p", false); }
   for (let y = 3; y < H; y++) { set(14, y, "p", false); set(15, y, "p", false); }
-  for (let y = 7; y < 10; y++) { set(6, y, "p", false); set(24, y, "p", false); }
-  for (let x = 6; x < 24; x++) set(x, 16, "p", false);
+  for (let x = 6; x < 26; x++) set(x, 16, "p", false);
   for (const b of buildings) {
     for (let yy = b.y; yy < b.y + b.h; yy++) for (let xx = b.x; xx < b.x + b.w; xx++) set(xx, yy, "b", true);
     set(b.door[0], b.door[1], "door", false);
+  }
+  for (const m of landmarks) {
+    for (let yy = m.y; yy < m.y + m.h; yy++) for (let xx = m.x; xx < m.x + m.w; xx++) set(xx, yy, "mark", true);
   }
   for (const [x, y] of trees) set(x, y, "tree", true);
   for (const [x, y] of lamps) set(x, y, "lamp", true);
@@ -108,25 +136,18 @@ export function findPath(from: Tile, to: Tile): Tile[] | null {
   return null;
 }
 
-/** Which building (including its roof sign row) covers this tile, if any. */
+/** Which building covers this tile, if any, counting a roof that pokes into the hedge row above. */
 export function buildingAt(x: number, y: number): Building | null {
-  return buildings.find((b) => x >= b.x && x < b.x + b.w && y >= b.y - 1 && y < b.y + b.h) ?? null;
+  const over = (b: Building) => y >= b.y || (y === b.y - 1 && !walkable(x, y));
+  return buildings.find((b) => x >= b.x && x < b.x + b.w && y < b.y + b.h && over(b)) ?? null;
 }
 
 export function buildingAtDoor(x: number, y: number): Building | null {
   return buildings.find((b) => b.door[0] === x && b.door[1] === y) ?? null;
 }
 
-/** Window positions in pixels, skipping the spot right above the door. */
-export function windowsOf(b: Building): Tile[] {
-  const px = b.x * T, pw = b.w * T, dx = b.door[0] * T;
-  const wy = b.y * T + T + 5;
-  const out: Tile[] = [];
-  for (let wx = px + 6; wx < px + pw - 10; wx += 22) {
-    if (Math.abs(wx + 5 - (dx + 8)) < 14) continue;
-    out.push([wx, wy]);
-  }
-  return out;
+export function landmarkAt(x: number, y: number): Landmark | null {
+  return landmarks.find((m) => x >= m.x && x < m.x + m.w && y >= m.y && y < m.y + m.h) ?? null;
 }
 
 /** Title case a sign name: "MUSIC HALL" to "Music Hall". */

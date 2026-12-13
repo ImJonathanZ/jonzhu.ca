@@ -50,7 +50,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offse
 
 /* inner pages */
 .scene{margin:24px 0 10px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:end}
-.scene svg{width:120px;height:auto;image-rendering:pixelated}
+.scene img{width:176px;height:auto;image-rendering:pixelated}
 .scene h1{font:700 clamp(28px,5vw,48px)/1 "Pixelify Sans";margin:0;color:var(--ink)}
 .scene p{margin:8px 0 0;color:var(--mut);max-width:60ch}
 .back{font:700 12px "Space Grotesk";text-decoration:none;display:inline-block;margin-top:18px}
@@ -101,7 +101,7 @@ h2{font:700 22px "Pixelify Sans";color:var(--gold);margin:0 0 12px}
 .stagebox{position:relative;height:260px;background:#2c1d30;border:var(--px) solid var(--ink);overflow:hidden}
 .stagebox:before{content:"";position:absolute;left:0;right:0;bottom:0;height:46px;background:#5a4a3a;box-shadow:inset 0 4px 0 #7a654f}
 .stagebox .spot{position:absolute;left:50%;top:0;width:220px;height:100%;transform:translateX(-50%);background:linear-gradient(rgba(233,228,212,.12),rgba(233,228,212,0));clip-path:polygon(40% 0,60% 0,100% 100%,0 100%)}
-.stagebox svg.me{position:absolute;left:50%;bottom:46px;transform:translateX(-50%);height:110px;image-rendering:pixelated}
+.stagebox img.me{width:auto;position:absolute;left:50%;bottom:46px;transform:translateX(-50%);height:110px;image-rendering:pixelated}
 .note{position:absolute;font:700 22px "Pixelify Sans";color:var(--gold);animation:fl 2.6s ease-in-out infinite;opacity:0}
 @keyframes fl{0%{transform:translateY(10px);opacity:0}40%{opacity:1}100%{transform:translateY(-50px);opacity:0}}
 .ph{color:var(--mut);font-size:15px}
@@ -147,7 +147,7 @@ footer{color:var(--mut);font-size:14px;padding:30px 0 40px}
 .offduty a{color:var(--gold)}
 @media(max-width:600px){
   .title-plate{position:static;margin:0;border:0;border-top:3px solid var(--ink);padding:10px 12px;font-size:22px}
-  .scene{grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:start}.scene svg{width:64px}
+  .scene{grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:start}.scene img{width:88px}
   .choices{display:grid;grid-template-columns:1fr 1fr}
   .choices a{justify-content:center;text-align:center;font-size:12px}
   .dlg p{font-size:17px}

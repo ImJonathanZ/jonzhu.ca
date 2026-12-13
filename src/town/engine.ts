@@ -1,7 +1,7 @@
 import { getPalette, type TimeOfDay } from "./palette";
-import { drawStatic, drawLights, drawMe, type Facing } from "./draw";
+import { drawStatic, drawLights, drawMe, loadArt, FRAMES, type Art, type Facing } from "./draw";
 import {
-  T, W, H, byId, sign, start, walkable, findPath, buildingAt, buildingAtDoor, hrefFor, prettyName,
+  T, S, W, H, byId, sign, start, walkable, findPath, buildingAt, buildingAtDoor, landmarkAt, hrefFor, prettyName,
   type Building, type BuildingId, type Tile
 } from "./map";
 
@@ -34,13 +34,24 @@ const KEYS: Record<string, Tile> = {
  */
 export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time: TimeOfDay = "night"): TownHandle {
   const ctx = cv.getContext("2d")!;
+  ctx.setTransform(S, 0, 0, S, 0, 0);
   ctx.imageSmoothingEnabled = false;
   const C = getPalette(time);
   const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
+  /* The ground, buildings and landmarks never move: draw them once, and again when the art arrives. */
+  let art: Art = new Map();
+  let alive = true;
   const bg = document.createElement("canvas");
-  bg.width = W * T; bg.height = H * T;
-  drawStatic(bg.getContext("2d")!, C);
+  bg.width = W * T * S; bg.height = H * T * S;
+  const paintBg = () => {
+    const g = bg.getContext("2d")!;
+    g.setTransform(S, 0, 0, S, 0, 0);
+    g.imageSmoothingEnabled = false;
+    drawStatic(g, C, art);
+  };
+  paintBg();
+  loadArt().then((a) => { if (alive) { art = a; paintBg(); } }).catch(() => {});
 
   const me = { x: start[0], y: start[1], px: start[0], py: start[1], fx: start[0], fy: start[1], dir: "d" as Facing, t: 0, moving: false };
   let path: Tile[] = [];
@@ -66,8 +77,10 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time: TimeOf
   }
 
   function bump(x: number, y: number) {
+    const m = landmarkAt(x, y);
     if (x === sign[0] && y === sign[1]) hooks.talk("The sign says: jonzhu.ca, population 1. Open to visitors, recruiters especially.");
-    else if (y === 2) hooks.talk("Just hedges up there. The good stuff is in the buildings.");
+    else if (m) hooks.talk(m.say);
+    else if (y === 2) hooks.talk("Just hedges up there, and the CN Tower over them. I'm from Toronto.");
   }
 
   function arrived() {
@@ -95,16 +108,16 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time: TimeOf
   }
 
   function frame(now: number) {
-    ctx.drawImage(bg, 0, 0);
-    drawLights(ctx, C, { now, reduce, lit: (b) => b === hover || b === here });
+    ctx.drawImage(bg, 0, 0, W * T, H * T);
+    drawLights(ctx, C, { now, reduce, art, lit: (b) => b === hover || b === here });
     if (me.moving) {
       const k = Math.min(1, (now - me.t) / STEP_MS);
       me.fx = me.px + (me.x - me.px) * k; me.fy = me.py + (me.y - me.py) * k;
       if (k >= 1) { me.moving = false; arrived(); }
     }
     if (!me.moving) next(now);
-    const fr = me.moving ? Math.floor(now / 110) % 2 : 0;
-    drawMe(ctx, C, Math.round(me.fx * T), Math.round(me.fy * T) - 2, me.dir, me.moving, fr);
+    const fr = me.moving ? Math.floor(now / 120) % FRAMES : 0;
+    drawMe(ctx, C, art, me.fx * T, me.fy * T, me.dir, fr, now, reduce);
     raf = requestAnimationFrame(frame);
   }
 
@@ -118,6 +131,8 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time: TimeOf
     const [tx, ty] = tileAt(e);
     const b = buildingAt(tx, ty);
     if (b) { if (here === b) go(b); else walkToBuilding(b); return; }
+    const m = landmarkAt(tx, ty);
+    if (m) { bump(tx, ty); return; }
     if (tx === sign[0] && ty === sign[1]) {
       const p0 = findPath([me.x, me.y], [sign[0], sign[1] + 1]);
       if (p0) path = p0;
@@ -183,6 +198,7 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time: TimeOf
       if (here === b || reduce) go(b); else walkToBuilding(b);
     },
     destroy() {
+      alive = false;
       cancelAnimationFrame(raf);
       window.clearTimeout(leaving);
       cv.removeEventListener("pointerdown", onPointerDown);

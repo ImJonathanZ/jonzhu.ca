@@ -2,7 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import { createTown, type TownHandle, type TownHooks } from "../town/engine";
 import type { TimeOfDay } from "../town/palette";
 import type { BuildingId } from "../town/map";
-import { H, T, W } from "../town/map";
+import { H, S, T, W } from "../town/map";
 
 export interface TownCanvasHandle {
   setHover(id: BuildingId | null): void;
@@ -42,9 +42,9 @@ export const TownCanvas = forwardRef<TownCanvasHandle, Props>(function TownCanva
     <canvas
       id="map"
       ref={canvas}
-      width={W * T}
-      height={H * T}
-      aria-label="A pixel town at night. Buildings: Library (About), Workshop (Projects), Post Office (Resume and contact), Music Hall (Music). Use the links below the map to visit them."
+      width={W * T * S}
+      height={H * T * S}
+      aria-label="A pixel town at night. Buildings: Library (About), Workshop (Projects), Post Office (Resume and contact), Music Hall (Music), plus a gym, a volleyball court and the CN Tower on the skyline. Use the links below the map to visit them."
     />
   );
 });

@@ -5,7 +5,7 @@ import { DialogueBox } from "../components/DialogueBox";
 import { PixelArt } from "../components/PixelArt";
 import { ProjectCard } from "../components/ProjectCard";
 import { Tiles } from "../components/Tiles";
-import { buildingIcons } from "../data/pixels";
+import { buildingArt } from "../data/pixels";
 import { projects } from "../data/projects";
 import { hrefOf, site } from "../data/site";
 
@@ -30,7 +30,7 @@ export default function Projects() {
   return (
     <Layout current="workshop" mainClassName="wrap">
       <BackLink />
-      <Scene icon={buildingIcons.workshop} title="The Workshop">
+      <Scene art={buildingArt.workshop} title="The Workshop">
         Things I've built: research, data science, full stack apps, a Discord bot and a couple of games. Pick an item off the shelf.
       </Scene>
       <div className="shop">
