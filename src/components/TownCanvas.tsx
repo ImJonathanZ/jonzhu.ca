@@ -6,6 +6,8 @@ import { H, T, W } from "../town/map";
 
 export interface TownCanvasHandle {
   setHover(id: BuildingId | null): void;
+  /** Walk to a building, then go in. False when the town isn't running (no canvas support). */
+  visit(id: BuildingId): boolean;
 }
 
 interface Props extends TownHooks {
@@ -31,7 +33,10 @@ export const TownCanvas = forwardRef<TownCanvasHandle, Props>(function TownCanva
     return () => { town.current?.destroy(); town.current = null; };
   }, [time]);
 
-  useImperativeHandle(ref, () => ({ setHover: (id) => town.current?.setHover(id) }), []);
+  useImperativeHandle(ref, () => ({
+    setHover: (id) => town.current?.setHover(id),
+    visit: (id) => { if (!town.current) return false; town.current.visit(id); return true; }
+  }), []);
 
   return (
     <canvas
