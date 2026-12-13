@@ -16,7 +16,11 @@ function analytics() {
   if (!import.meta.env.PROD || !site.goatcounter || location.hostname !== site.domain) return;
   const s = document.createElement("script");
   s.async = true;
-  s.src = "https://gc.zgo.at/count.js";
+  // A fixed version with an integrity hash: if the file on gc.zgo.at ever changes,
+  // the browser refuses to run it. https://www.goatcounter.com/help/countjs-versions
+  s.src = "https://gc.zgo.at/count.v5.js";
+  s.integrity = "sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ";
+  s.crossOrigin = "anonymous";
   s.dataset.goatcounter = `https://${site.goatcounter}.goatcounter.com/count`;
   document.head.appendChild(s);
 }
