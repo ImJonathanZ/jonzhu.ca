@@ -17,6 +17,7 @@ React 19, TypeScript and Vite, deployed to GitHub Pages with GitHub Actions.
 * **Prerendered.** After the client build, every page is rendered to static HTML with `react-dom/server` and hydrated in the browser. The content is readable without JavaScript.
 * **Canvas town.** The town in `src/town/` is plain TypeScript: the map and pathfinding (`map.ts`, unit tested), drawing (`draw.ts`), and input plus movement (`engine.ts`). React only mounts it and owns the dialogue box.
 * **Data driven content.** Projects, jobs, skills and resume entries live in `src/data/`, so adding a project is one object, not a block of HTML.
+* **Link previews and analytics.** Every page has Open Graph and Twitter tags with a pixel town preview image (`public/og-image.png`). Page views are counted with GoatCounter, which uses no cookies, and only on the live domain.
 * **Scenes.** Town colours come from `src/town/palette.ts`, set up for future time of day scenes.
 
 ## Run it
