@@ -17,6 +17,8 @@ export interface TownHooks {
 export interface TownHandle {
   /** Light up a building, e.g. while its shortcut link is hovered or focused */
   setHover(id: BuildingId | null): void;
+  /** Walk to a building and go in, as if it was clicked on the map */
+  visit(id: BuildingId): void;
   destroy(): void;
 }
 
@@ -175,6 +177,11 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time: TimeOf
 
   return {
     setHover(id) { hover = id ? byId[id] : null; },
+    visit(id) {
+      const b = byId[id];
+      /* Reduced motion skips the walk and goes straight in. */
+      if (here === b || reduce) go(b); else walkToBuilding(b);
+    },
     destroy() {
       cancelAnimationFrame(raf);
       window.clearTimeout(leaving);

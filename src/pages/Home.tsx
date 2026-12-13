@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { Layout } from "../components/Layout";
 import { DialogueBox } from "../components/DialogueBox";
 import { TownCanvas, type TownCanvasHandle } from "../components/TownCanvas";
@@ -30,6 +30,12 @@ export default function Home() {
   const talk = useCallback((text: string) => setLine(text), []);
   const navigate = useCallback((href: string) => { window.location.href = href; }, []);
   const hover = (id: BuildingId | null) => () => town.current?.setHover(id);
+  /* A plain click on a place walks there first, like clicking the house on the map.
+     Modified clicks (new tab, etc.) keep normal link behaviour. */
+  const visit = (id: BuildingId) => (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (town.current?.visit(id)) e.preventDefault();
+  };
 
   return (
     <Layout current="town">
@@ -48,6 +54,7 @@ export default function Home() {
                   href={p.href}
                   style={{ "--house": byId[p.id].wall2 } as CSSProperties}
                   className={marked === p.id ? "on" : undefined}
+                  onClick={visit(p.id)}
                   onMouseEnter={hover(p.id)}
                   onFocus={hover(p.id)}
                   onMouseLeave={hover(null)}
