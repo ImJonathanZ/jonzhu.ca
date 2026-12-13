@@ -8,66 +8,13 @@
 <link rel="canonical" href="https://jonzhu.ca/music.html">
 <meta property="og:title" content="Music Hall · Jonathan Zhu">
 <meta property="og:description" content="The fun side of jonzhu.ca: music, games, the gym and volleyball.">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Silkscreen&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<a class="skip sr" href="#main">Skip to content</a>
-<header class="top">
-  <div class="wrap">
-    <a class="brand" href="./"><i></i>jonzhu.ca</a>
-    <nav aria-label="Pages">
-      <a href="./">Town</a>
-      <a href="about.html">Library</a>
-      <a href="projects.html">Workshop</a>
-      <a href="music.html" aria-current="page">Music Hall</a>
-      <a href="resume.html">Resume</a>
-    </nav>
-  </div>
-</header>
-<main id="main" class="wrap">
-  <a class="back" href="./">◄ BACK TO TOWN</a>
-  <div class="scene">
-    <svg viewBox="0 0 30 30" aria-hidden="true" shape-rendering="crispEdges"><rect x="1" y="5" width="28" height="5" fill="#383550"/><rect x="3" y="10" width="24" height="18" fill="#5c3f5a"/><rect x="6" y="13" width="5" height="5" fill="#d9a65c"/><rect x="19" y="13" width="5" height="5" fill="#d9a65c"/><rect x="12" y="18" width="6" height="10" fill="#2a1c14"/><rect x="13" y="1" width="2" height="4" fill="#d9a65c"/><rect x="15" y="1" width="3" height="1" fill="#d9a65c"/><rect x="11" y="3" width="3" height="2" fill="#d9a65c"/></svg>
-    <div>
-      <h1>The Music Hall</h1>
-      <p>The fun side of town. Music is always on, whether I'm coding, lifting or commuting, and when it's not, I'm probably playing something.</p>
-    </div>
-  </div>
-  <div class="hall">
-    <div class="stagebox" role="img" aria-label="My pixel character on stage, wearing headphones, with music notes floating up">
-      <div class="spot"></div>
-      <svg class="me" viewBox="0 0 16 22" aria-hidden="true" shape-rendering="crispEdges"><rect x="4" y="1" width="8" height="7" fill="#e2b98f"/><rect x="4" y="0" width="8" height="2" fill="#1b1715"/><rect x="6" y="4" width="1" height="1" fill="#151826"/><rect x="9" y="4" width="1" height="1" fill="#151826"/><rect x="4" y="-1" width="8" height="1" fill="#a0763a"/><rect x="2" y="3" width="2" height="4" fill="#d9a65c"/><rect x="12" y="3" width="2" height="4" fill="#d9a65c"/><rect x="3" y="0" width="1" height="3" fill="#a0763a"/><rect x="12" y="0" width="1" height="3" fill="#a0763a"/><rect x="4" y="8" width="8" height="7" fill="#9cc5a1"/><rect x="2" y="9" width="2" height="5" fill="#e2b98f"/><rect x="12" y="9" width="2" height="5" fill="#e2b98f"/><rect x="5" y="15" width="2" height="5" fill="#3b4458"/><rect x="9" y="15" width="2" height="5" fill="#3b4458"/><rect x="4" y="20" width="3" height="2" fill="#151826"/><rect x="9" y="20" width="3" height="2" fill="#151826"/></svg>
-      <span class="note" style="left:30%;top:40%">♪</span>
-      <span class="note" style="left:64%;top:30%;animation-delay:.9s">♫</span>
-      <span class="note" style="left:44%;top:20%;animation-delay:1.7s">♪</span>
-    </div>
-    <div class="box">
-      <h2>NOW PLAYING</h2>
-      <p class="ph"><b>Spotify stats are on their way.</b> This board will show my top artists and tracks, refreshed automatically once I hook up the Spotify API. Until then, the stage is all yours.</p>
-      <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-    </div>
-  </div>
-
-  <section aria-labelledby="h-games">
-    <h2 id="h-games">CURRENTLY PLAYING</h2>
-    <div class="tags"><span>Subnautica 2</span><span>Subnautica</span><span>Satisfactory</span><span>Valorant</span><span>GTA VI</span><span>Phantom Blade Zero</span><span>ARC Raiders</span></div>
-  </section>
-
-  <section aria-labelledby="h-off">
-    <h2 id="h-off">OFF STAGE</h2>
-    <div class="offduty">
-      <div><b>GYM</b>Weight training, usually with headphones on.</div>
-      <div><b>VOLLEYBALL</b>Middle and outside hitter.</div>
-      <div><b>SAY HI</b>Want to trade game or music recs? <a href="mailto:jonathanzhu25@gmail.com">Email me</a>.</div>
-    </div>
-  </section>
-  <p><a class="back" href="resume.html">NEXT: THE POST OFFICE ►</a></p>
-</main>
-<footer class="wrap">© <span id="y">2026</span> Jonathan Zhu · <a href="mailto:jonathanzhu25@gmail.com">jonathanzhu25@gmail.com</a> · <a href="https://www.linkedin.com/in/jonathan-zhu25/">LinkedIn</a> · <a href="https://github.com/ImJonathanZ">GitHub</a></footer>
-<script>document.getElementById("y").textContent=new Date().getFullYear()</script>
+<div id="root"><!--app--></div>
+<script type="module" src="/src/entries/music.tsx"></script>
 </body>
 </html>
