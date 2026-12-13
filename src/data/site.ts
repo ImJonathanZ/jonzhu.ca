@@ -4,7 +4,9 @@ export const site = {
   domain: "jonzhu.ca",
   email: "jonathanzhu25@gmail.com",
   linkedin: "https://www.linkedin.com/in/jonathan-zhu25/",
-  github: "https://github.com/ImJonathanZ"
+  github: "https://github.com/ImJonathanZ",
+  /** GoatCounter site code: visits are counted at https://<code>.goatcounter.com. Empty turns analytics off. */
+  goatcounter: "jonzhu"
 } as const;
 
 export type PageId = "town" | "library" | "workshop" | "music" | "resume";

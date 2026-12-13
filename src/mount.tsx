@@ -1,6 +1,7 @@
 import { StrictMode, type ComponentType } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import "./styles/global.css";
+import { site } from "./data/site";
 
 /** Old links like /about.html still work; tidy the address bar to /about. */
 function tidyUrl() {
@@ -10,9 +11,20 @@ function tidyUrl() {
   if (clean !== "/404") window.history.replaceState(null, "", clean + search + hash);
 }
 
+/** Privacy friendly page counts (no cookies, no personal data), on the live site only. */
+function analytics() {
+  if (!import.meta.env.PROD || !site.goatcounter || location.hostname !== site.domain) return;
+  const s = document.createElement("script");
+  s.async = true;
+  s.src = "https://gc.zgo.at/count.js";
+  s.dataset.goatcounter = `https://${site.goatcounter}.goatcounter.com/count`;
+  document.head.appendChild(s);
+}
+
 /** Attach React to a page: hydrate the prerendered HTML in production, render fresh in dev. */
 export function mount(Page: ComponentType) {
   tidyUrl();
+  analytics();
   const root = document.getElementById("root")!;
   const app = <StrictMode><Page /></StrictMode>;
   if (root.hasChildNodes() && root.firstElementChild) hydrateRoot(root, app);
