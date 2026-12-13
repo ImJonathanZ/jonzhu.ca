@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jonathan Zhu</title>
+<meta name="description" content="Jonathan Zhu: data analyst and software developer finishing an MEng at the University of Waterloo. Walk around my pixel town to see my work.">
+<link rel="canonical" href="https://jonzhu.ca/">
+<meta property="og:title" content="Jonathan Zhu">
+<meta property="og:description" content="Data analyst and software developer. Walk around my pixel town to see my work.">
+<meta property="og:url" content="https://jonzhu.ca/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip sr" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><i></i>jonzhu.ca</a>
+    <nav aria-label="Pages">
+      <a href="./" aria-current="page">Town</a>
+      <a href="about.html">Library</a>
+      <a href="projects.html">Workshop</a>
+      <a href="music.html">Music Hall</a>
+      <a href="resume.html">Resume</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <div class="town">
+    <div class="stage">
+      <canvas id="map" width="480" height="288" aria-label="A pixel town at night. Buildings: Library (About), Workshop (Projects), Music Hall (Music), Post Office (Resume and contact). Use the links below the map to visit them."></canvas>
+      <h1 class="title-plate">Jonathan Zhu</h1>
+      <div class="hint">ARROWS / WASD OR TAP TO WALK</div>
+    </div>
+
+    <div class="box dlg" aria-live="polite">
+      <span class="who">JONATHAN</span>
+      <p id="say">Hey, welcome to my town! I'm a data analyst and software developer finishing my MEng at Waterloo. Walk into a building, or pick a place below.</p>
+      <ul class="choices" id="choices">
+        <li><a href="about.html" data-b="library">Library (About)</a></li>
+        <li><a href="projects.html" data-b="workshop">Workshop (Projects)</a></li>
+        <li><a href="music.html" data-b="music">Music Hall</a></li>
+        <li><a href="resume.html" data-b="post">Post Office (Resume)</a></li>
+      </ul>
+    </div>
+
+    <div class="recruiter" aria-label="Quick facts">
+      <div><b>LATEST ROLE</b><span>Data Analyst, City of Toronto</span></div>
+      <div><b>STUDYING</b><span>MEng ECE, Waterloo, to Apr 2027</span></div>
+      <div><b>DEGREE</b><span>BSc CS, Ontario Tech, Highest Distinction</span></div>
+      <div><b>LOOKING FOR</b><span>Data and software roles · <a href="resume.html">resume</a></span></div>
+    </div>
+  </div>
+</main>
+<footer class="wrap">© <span id="y">2026</span> Jonathan Zhu · <a href="mailto:jonathanzhu25@gmail.com">jonathanzhu25@gmail.com</a> · <a href="https://www.linkedin.com/in/jonathan-zhu25/">LinkedIn</a> · <a href="https://github.com/ImJonathanZ">GitHub</a></footer>
+<script>document.getElementById("y").textContent=new Date().getFullYear()</script>
+
+<script src="town.js"></script>
+</body>
+</html>
