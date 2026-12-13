@@ -1,17 +1,18 @@
-import { useCallback, useRef, useState, type ReactNode } from "react";
+import { useCallback, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Layout } from "../components/Layout";
 import { DialogueBox } from "../components/DialogueBox";
 import { TownCanvas, type TownCanvasHandle } from "../components/TownCanvas";
 import { hrefOf } from "../data/site";
-import type { BuildingId } from "../town/map";
+import { byId, type BuildingId } from "../town/map";
 
 const INTRO = "Hey, welcome to my town! I'm a data analyst and software developer finishing my MEng at Waterloo. Walk into a building, or pick a place below.";
 
+/* In map reading order: top row, then bottom row. Each tab wears its house colour. */
 const places: { id: BuildingId; label: string; href: string }[] = [
   { id: "library", label: "Library (About)", href: hrefOf("library") },
   { id: "workshop", label: "Workshop (Projects)", href: hrefOf("workshop") },
-  { id: "music", label: "Music Hall", href: hrefOf("music") },
-  { id: "post", label: "Post Office (Resume)", href: hrefOf("resume") }
+  { id: "post", label: "Post Office (Resume)", href: hrefOf("resume") },
+  { id: "music", label: "Music Hall", href: hrefOf("music") }
 ];
 
 const quickFacts: [string, ReactNode][] = [
@@ -45,6 +46,7 @@ export default function Home() {
               <li key={p.id}>
                 <a
                   href={p.href}
+                  style={{ "--house": byId[p.id].wall2 } as CSSProperties}
                   className={marked === p.id ? "on" : undefined}
                   onMouseEnter={hover(p.id)}
                   onFocus={hover(p.id)}
