@@ -1,0 +1,45 @@
+import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import { createTown, type TownHandle, type TownHooks } from "../town/engine";
+import type { TimeOfDay } from "../town/palette";
+import type { BuildingId } from "../town/map";
+import { H, T, W } from "../town/map";
+
+export interface TownCanvasHandle {
+  setHover(id: BuildingId | null): void;
+}
+
+interface Props extends TownHooks {
+  time?: TimeOfDay;
+}
+
+/** The canvas the town is drawn on. The engine is plain TypeScript; React only mounts it. */
+export const TownCanvas = forwardRef<TownCanvasHandle, Props>(function TownCanvas({ time = "night", ...hooks }, ref) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const town = useRef<TownHandle | null>(null);
+  /* Keep the latest callbacks without restarting the engine on every render. */
+  const latest = useRef(hooks);
+  latest.current = hooks;
+
+  useEffect(() => {
+    const cv = canvas.current;
+    if (!cv?.getContext) return;
+    town.current = createTown(cv, {
+      talk: (t) => latest.current.talk(t),
+      mark: (id) => latest.current.mark(id),
+      navigate: (href) => latest.current.navigate(href)
+    }, time);
+    return () => { town.current?.destroy(); town.current = null; };
+  }, [time]);
+
+  useImperativeHandle(ref, () => ({ setHover: (id) => town.current?.setHover(id) }), []);
+
+  return (
+    <canvas
+      id="map"
+      ref={canvas}
+      width={W * T}
+      height={H * T}
+      aria-label="A pixel town at night. Buildings: Library (About), Workshop (Projects), Music Hall (Music), Post Office (Resume and contact). Use the links below the map to visit them."
+    />
+  );
+});

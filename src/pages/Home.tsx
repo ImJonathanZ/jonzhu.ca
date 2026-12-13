@@ -1,0 +1,69 @@
+import { useCallback, useRef, useState, type ReactNode } from "react";
+import { Layout } from "../components/Layout";
+import { DialogueBox } from "../components/DialogueBox";
+import { TownCanvas, type TownCanvasHandle } from "../components/TownCanvas";
+import { hrefOf } from "../data/site";
+import type { BuildingId } from "../town/map";
+
+const INTRO = "Hey, welcome to my town! I'm a data analyst and software developer finishing my MEng at Waterloo. Walk into a building, or pick a place below.";
+
+const places: { id: BuildingId; label: string; href: string }[] = [
+  { id: "library", label: "Library (About)", href: hrefOf("library") },
+  { id: "workshop", label: "Workshop (Projects)", href: hrefOf("workshop") },
+  { id: "music", label: "Music Hall", href: hrefOf("music") },
+  { id: "post", label: "Post Office (Resume)", href: hrefOf("resume") }
+];
+
+const quickFacts: [string, ReactNode][] = [
+  ["LATEST ROLE", "Data Analyst, City of Toronto"],
+  ["STUDYING", "MEng ECE, Waterloo, to Apr 2027"],
+  ["DEGREE", "BSc CS, Ontario Tech, Highest Distinction"],
+  ["LOOKING FOR", <>Data and software roles · <a href={hrefOf("resume")}>resume</a></>]
+];
+
+export default function Home() {
+  const [line, setLine] = useState(INTRO);
+  const [marked, setMarked] = useState<BuildingId | null>(null);
+  const town = useRef<TownCanvasHandle>(null);
+
+  const talk = useCallback((text: string) => setLine(text), []);
+  const navigate = useCallback((href: string) => { window.location.href = href; }, []);
+  const hover = (id: BuildingId | null) => () => town.current?.setHover(id);
+
+  return (
+    <Layout current="town">
+      <div className="town">
+        <div className="stage">
+          <TownCanvas ref={town} talk={talk} mark={setMarked} navigate={navigate} />
+          <h1 className="title-plate">Jonathan Zhu</h1>
+          <div className="hint">ARROWS / WASD OR TAP TO WALK</div>
+        </div>
+
+        <DialogueBox who="JONATHAN" text={line} typewriter>
+          <ul className="choices">
+            {places.map((p) => (
+              <li key={p.id}>
+                <a
+                  href={p.href}
+                  className={marked === p.id ? "on" : undefined}
+                  onMouseEnter={hover(p.id)}
+                  onFocus={hover(p.id)}
+                  onMouseLeave={hover(null)}
+                  onBlur={hover(null)}
+                >
+                  {p.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </DialogueBox>
+
+        <div className="recruiter" aria-label="Quick facts">
+          {quickFacts.map(([label, value]) => (
+            <div key={label}><b>{label}</b><span>{value}</span></div>
+          ))}
+        </div>
+      </div>
+    </Layout>
+  );
+}

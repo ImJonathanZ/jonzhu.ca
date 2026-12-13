@@ -8,47 +8,13 @@
 <link rel="canonical" href="https://jonzhu.ca/resume.html">
 <meta property="og:title" content="Resume · Jonathan Zhu">
 <meta property="og:description" content="Resume of Jonathan Zhu: data analyst and software developer, MEng at the University of Waterloo.">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&family=Silkscreen&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
 </head>
 <body class="plain">
-<a class="skip sr" href="#main">Skip to content</a>
-<header class="top">
-  <div class="wrap">
-    <a class="brand" href="./"><i></i>jonzhu.ca</a>
-    <nav aria-label="Pages">
-      <a href="./">Town</a>
-      <a href="about.html">Library</a>
-      <a href="projects.html">Workshop</a>
-      <a href="music.html">Music Hall</a>
-      <a href="resume.html" aria-current="page">Resume</a>
-    </nav>
-  </div>
-</header>
-<main id="main" class="sheet">
-  <h1>Jonathan Zhu</h1>
-  <div class="contact"><a href="mailto:jonathanzhu25@gmail.com">jonathanzhu25@gmail.com</a><a href="https://www.linkedin.com/in/jonathan-zhu25/">linkedin.com/in/jonathan-zhu25</a><a href="https://github.com/ImJonathanZ">github.com/ImJonathanZ</a></div>
-  <p><a class="dl" href="resume.pdf" download>DOWNLOAD PDF</a></p>
-  <p>Data analyst and software developer finishing an MEng in Electrical and Computer Engineering at the University of Waterloo. Looking for data and software roles.</p>
-  <h2>EXPERIENCE</h2>
-  <div class="job"><header><b>Data Analyst (Co-op), City of Toronto</b><span>May 2026 to Sep 2026</span></header><ul><li>Built Python and pandas scripts to process large scale Geotab telematics data (GPS and sensor readings) from the City's ferry fleet, computing on time performance, uptime and downtime, and wait time KPIs.</li><li>Developed Power BI dashboards that translate raw telematics output into operational KPIs for ferry service performance and reliability.</li><li>Standardized KPI calculations across multi month datasets into repeatable, script driven reporting workflows, replacing manual analysis.</li></ul></div><div class="job"><header><b>Undergraduate Teaching Assistant, Computer Science, Ontario Tech University</b><span>Sep 2022 to Apr 2023</span></header><ul><li>Led weekly Python and C++ lab sessions for 90+ students covering data structures, algorithms, OOP and memory management.</li><li>Reviewed student code and gave written feedback on correctness, code quality and design.</li></ul></div><div class="job"><header><b>Methods and Tools Support Analyst (Co-op), Safran Landing Systems</b><span>Jan 2022 to Aug 2022</span></header><ul><li>Architected 10+ interactive dashboards in Osmos ERP tracking budget, resources and milestones across 200+ aerospace projects for 8 teams.</li><li>Engineered data extraction queries in a proprietary tree structured database language, reducing manual reporting time by 60%.</li><li>Automated Excel reporting pipelines with Python and VBA macros for engineering teams across time zones.</li></ul></div><div class="job"><header><b>Junior Technical Analyst (Co-op), Ontario Ministry of Transportation</b><span>Sep 2021 to Dec 2021</span></header><ul><li>Performed AODA accessibility testing with AXE, WAVE and NVDA, identifying 80+ violations.</li><li>Executed acceptance and regression testing on Ontario Immigrant Nominee Program modules, documenting defects in Azure DevOps within Agile sprints.</li></ul></div>
-  <h2>PROJECTS</h2>
-  <div class="job"><header><b>Coordinated Ratings Audit</b><span>Python, PyTorch</span></header><ul><li>Measured how many coordinated accounts it takes to push an item into users' top 10 recommendations on MovieLens 1M (matrix factorization and SASRec), tested a low activity filter defense, and replicated on an anime ratings dataset.</li></ul></div><div class="job"><header><b>Quantum ML for MLB Playoff Prediction</b><span>Python, Qiskit, scikit-learn</span></header><ul><li>Built a pipeline over 2,400+ MLB games with rolling features to avoid look ahead bias, then benchmarked 48 variational quantum circuits and quantum SVMs against classical models on 47 playoff games (classical SVM 68.1%, best quantum circuit 66.0%).</li></ul></div><div class="job"><header><b>Orizuru, Full Stack Q&amp;A Platform</b><span>SvelteKit, TypeScript, PostgreSQL, Docker, Playwright</span></header><ul><li>Implemented RFC 6238 TOTP two factor authentication with QR provisioning, server side API validation, Drizzle migrations in Dockerized PostgreSQL, and Playwright end to end tests.</li></ul></div><div class="job"><header><b>ZhuBot, Discord Bot</b><span>Node.js, discord.js, Spotify API</span></header><ul><li>Moderation commands, reaction based voting on Spotify links, and a restaurant search backed by Google Places and SQLite.</li></ul></div>
-  <h2>EDUCATION</h2>
-  <div class="job"><header><b>Master of Engineering, Electrical and Computer Engineering, University of Waterloo</b><span>Sep 2025 to Apr 2027</span></header></div>
-  <div class="job"><header><b>BSc Computer Science (Honours), Highest Distinction, Ontario Tech University</b><span>Apr 2023</span></header></div>
-  <h2>SKILLS</h2>
-  <ul>
-    <li><b>Languages:</b> Python, JavaScript, TypeScript, C++, Java, C#, SQL</li>
-    <li><b>Frameworks and libraries:</b> SvelteKit, Node.js, Express, pandas, NumPy, scikit-learn, PyTorch, Qiskit, Drizzle ORM</li>
-    <li><b>Tools:</b> Git, Docker, GitHub Actions, CI/CD, Azure DevOps, Power BI, Linux, REST APIs</li>
-    <li><b>Databases:</b> PostgreSQL, MySQL, SQLite</li>
-  </ul>
-</main>
-<footer class="wrap">© <span id="y">2026</span> Jonathan Zhu · <a href="mailto:jonathanzhu25@gmail.com">jonathanzhu25@gmail.com</a> · <a href="https://www.linkedin.com/in/jonathan-zhu25/">LinkedIn</a> · <a href="https://github.com/ImJonathanZ">GitHub</a></footer>
-<script>document.getElementById("y").textContent=new Date().getFullYear()</script>
+<div id="root"><!--app--></div>
+<script type="module" src="/src/entries/resume.tsx"></script>
 </body>
 </html>
