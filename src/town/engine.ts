@@ -38,6 +38,11 @@ const PETS = [
   "Its tail is going. It's digging at something by the doghouse...",
   "Good find! The dog dug up a glowing green stone. Is that... the Time Stone?"
 ];
+/* Pixel pictures for over the dog's head: "#" is the colour, "o" the outline. */
+const HEART = [".oo.oo.", "o##o##o", "o#####o", "o#####o", ".o###o.", "..o#o..", "...o..."];
+const CURIOUS = [".ooooooo.", "o#######o", "o##ooo##o", "o#o###o#o", "o#####o#o", "o####o##o", "o###o###o", "o#######o", "o###o###o", "o#######o", ".ooo#ooo.", "...ooo..."];
+/** How many steps from the dog he has to be for it to look up at him */
+const DOG_NOTICES = 3;
 const KEYS: Record<string, Tile> = {
   ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
   w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0], W: [0, -1], S: [0, 1], A: [-1, 0], D: [1, 0]
@@ -127,6 +132,8 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
   let autoPet = false;
   let pets = 0;
   let petAt = -1e9;
+  let hearts = 0;
+  let dogHover = false;
   let opening = 0;
   let here: Building | null = null;
   let hover: Building | null = null;
@@ -148,7 +155,7 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
   function travel(exit: Exit, now: number) {
     const [ax, ay] = arrival(exit, me.y);
     area = areas[exit.to];
-    here = null; hover = null; autoExit = null; autoLook = null; autoPet = false; path = []; pets = 0; petAt = -1e9;
+    here = null; hover = null; autoExit = null; autoLook = null; autoPet = false; path = []; pets = 0; hearts = 0; dogHover = false;
     me.px = ax + (exit.side === "r" ? -1 : 1); me.py = ay; me.x = ax; me.y = ay; me.t = now; me.moving = true;
     fadeAt = reduce ? -1e9 : now;
     hooks.talk(exit.say);
@@ -202,10 +209,10 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
     me.dir = area.dogAt(me.x - 1, me.y) ? "l" : area.dogAt(me.x, me.y + 1) ? "d" : area.dogAt(me.x, me.y - 1) ? "u" : "r";
     petAt = performance.now();
     hooks.talk(PETS[pets]);
-    if (++pets < PETS.length) return;
-    pets = 0;
-    /* a moment to see the heart before the menu covers things */
-    opening = window.setTimeout(() => { opening = 0; held = null; hooks.secret(); }, 500);
+    hearts = ++pets;
+    if (pets < PETS.length) return;
+    /* a moment to see all the hearts before the menu covers things */
+    opening = window.setTimeout(() => { opening = 0; pets = 0; hearts = 0; held = null; hooks.secret(); }, 700);
   }
 
   function walkToDog(d: Dog) {
@@ -263,14 +270,29 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
     names.globalCompositeOperation = "source-over";
   }
 
-  /** A little heart that floats up off the dog when it's petted. */
-  function drawHeart(now: number) {
-    const d = area.dog, k = (now - petAt) / 900;
-    if (!d || k >= 1) return;
-    const x = (d.x + 1.5) * T, y = d.y * T + 6 - (reduce ? 0 : Math.round(k * 10));
-    const rows = [".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."];
-    ctx.fillStyle = "#ff6b81";
-    rows.forEach((row, j) => [...row].forEach((c, i) => { if (c === "#") ctx.fillRect(x + i - 3, y + j, 1, 1); }));
+  /** Draw one of the pictures above, centred on x with its top at y. */
+  function stamp(rows: string[], x: number, y: number, fill: string) {
+    const left = Math.round(x - rows[0].length / 2);
+    rows.forEach((row, j) => [...row].forEach((c, i) => {
+      if (c === ".") return;
+      ctx.fillStyle = c === "#" ? fill : "#14182b";
+      ctx.fillRect(left + i, Math.round(y) + j, 1, 1);
+    }));
+  }
+
+  /** Over the dog: a "?" when it notices you, then a heart for each pet so far. */
+  function drawDogMood(now: number) {
+    const d = area.dog;
+    if (!d) return;
+    const x = (d.x + 1.5) * T - 3, y = d.y * T + 9;
+    if (hearts) {
+      /* the newest heart drops into place */
+      const hop = reduce ? 0 : Math.round(Math.max(0, 1 - (now - petAt) / 250) * 5);
+      for (let i = 0; i < hearts; i++) stamp(HEART, x + (i - (hearts - 1) / 2) * 8, y - 4 - (i === hearts - 1 ? hop : 0), "#ff6b81");
+      return;
+    }
+    const away = Math.max(d.x - me.x, 0, me.x - (d.x + d.w - 1)) + Math.max(d.y - me.y, 0, me.y - (d.y + d.h - 1));
+    if (dogHover || away <= DOG_NOTICES) stamp(CURIOUS, x + 3, y - 4 + (reduce ? 0 : Math.floor(now / 400) % 2), "#ffffff");
   }
 
   function frame(now: number) {
@@ -296,7 +318,7 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
     const fg = fronts.get(area);
     if (fg) ctx.drawImage(fg, 0, 0, W * T, H * T);
     if (live) drawAmbientFront(ctx, C, art, area, now);
-    drawHeart(now);
+    drawDogMood(now);
     if (C.winter && !reduce) drawSnowfall(ctx, now);
     const fade = 1 - (now - fadeAt) / 420;
     if (fade > 0) { ctx.fillStyle = `rgba(13,16,32,${fade.toFixed(2)})`; ctx.fillRect(0, 0, W * T, H * T); }
@@ -346,9 +368,10 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
   function onPointerMove(e: PointerEvent) {
     const at = tileAt(e), b = area.buildingAt(...at);
     hover = b;
-    cv.style.cursor = b || area.dogAt(...at) ? "pointer" : "crosshair";
+    dogHover = !!area.dogAt(...at);
+    cv.style.cursor = b || dogHover ? "pointer" : "crosshair";
   }
-  const onPointerLeave = () => { hover = null; };
+  const onPointerLeave = () => { hover = null; dogHover = false; };
 
   const mapVisible = () => { const rc = cv.getBoundingClientRect(); return rc.bottom > 60 && rc.top < innerHeight - 40; };
   const typingInField = (e: KeyboardEvent) => {
