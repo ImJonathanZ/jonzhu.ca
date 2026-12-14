@@ -81,6 +81,7 @@ The home page town is plain TypeScript, not React, so it can draw fast:
 * `src/town/sprites/`: the pixel art PNGs: grass and path textures, the four buildings, the scenery round them (the outdoor class, hot dog cart, pond, fountain and so on), the gym, the dumpling place, the furniture round the volleyball court, the CN Tower, trees, lamps, the sign, and `me.png`, Jonathan's walk cycle (4 rows: down, left, right, up; 4 frames each).
 * `src/town/draw.ts`: draws the grass, paths, buildings, stars, Jonathan and the music notes from his headphones.
 * `src/town/fx.ts`: each building's hover animation: floating books, live screens, radio signal and music notes.
+* `src/town/ambient.ts`: the scenery's animations: trees swaying, water, steam, the duck, the dog and so on. Set `animateScenery` to `false` in `config.ts` to stop them. Visitors who ask for reduced motion get the still picture.
 * `src/town/config.ts`: switches you can flip by hand. Set `loopAnimations` to `true` to play every building's animation all the time, or `animateOnHover` to `false` to turn the hover animations off.
 * `src/town/engine.ts`: the game loop, keyboard and tap input, and walking.
 * `src/town/palette.ts`: the town's colours. One set each for sunrise, day, sunset and night. The daytime house art (`sprites/*-day.png`) is made from the night art by `scripts/make-day-sprites.py`.

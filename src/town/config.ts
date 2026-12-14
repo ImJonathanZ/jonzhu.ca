@@ -8,6 +8,8 @@ export const townConfig = {
    * Without editing this file you can also add ?time=sunset to the address.
    */
   scene: "auto" as "auto" | "sunrise" | "day" | "sunset" | "night",
+  /** Move the scenery: swaying trees, water, steam, the dog, the duck and so on. */
+  animateScenery: true,
   /** Play a building's animation while the mouse is over it, or while you stand at its door. */
   animateOnHover: true,
   /** Play every building's animation all the time, on a loop, hovered or not. */

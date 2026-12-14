@@ -17,10 +17,13 @@ import bannerArt from "./sprites/banner.png";
 
 export const courtArt = [benchArt, bleacherArt, cartArt, ballArt, scoreArt, chairArt, barrelArt, bannerArt];
 
+/* The two that move: [sprite, centre x, bottom y] */
+const BANNER = [bannerArt, 214, 420] as const, BALL = [ballArt, 372, 500] as const;
+
 /* [sprite, centre x, bottom y] */
 const PROPS: [string, number, number][] = [
-  [bleacherArt, 148, 420], [bleacherArt, 148, 494], [benchArt, 154, 550], [bannerArt, 214, 420], [chairArt, 230, 488],
-  [ballArt, 372, 500], [scoreArt, 782, 432], [barrelArt, 830, 444], [cartArt, 752, 520], [benchArt, 804, 550]
+  [bleacherArt, 148, 420], [bleacherArt, 148, 494], [benchArt, 154, 550], [...BANNER], [chairArt, 230, 488],
+  [...BALL], [scoreArt, 782, 432], [barrelArt, 830, 444], [cartArt, 752, 520], [benchArt, 804, 550]
 ];
 
 /* The fenced ground, and the court inside it: centre, far and near lines, half its length */
@@ -98,7 +101,7 @@ export function drawCourtGround(g: Ctx, grass: HTMLImageElement | undefined, dir
  * can only ever be behind them (the whole fenced ground is solid). `dim` is moonlight
  * on the furniture.
  */
-export function drawCourtFront(g: Ctx, art: Map<string, HTMLImageElement>, dim: string | null) {
+export function drawCourtFront(g: Ctx, art: Map<string, HTMLImageElement>, dim: string | null, live: boolean) {
   const { px, bar, shadow } = tools(g);
   const things: [number, () => void][] = [];
 
@@ -150,7 +153,7 @@ export function drawCourtFront(g: Ctx, art: Map<string, HTMLImageElement>, dim: 
   }]);
   things.push([near, () => netPost(nx, near)]);
 
-  for (const [url, cx, base] of PROPS) things.push([base, () => {
+  for (const [url, cx, base] of PROPS) if (!live || (url !== ballArt && url !== bannerArt)) things.push([base, () => {
     const img = art.get(url);
     if (!img) return;
     shadow(cx, base, img.width);
@@ -161,6 +164,35 @@ export function drawCourtFront(g: Ctx, art: Map<string, HTMLImageElement>, dim: 
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, g.canvas.width, g.canvas.height);
   things.sort((a, b) => a[0] - b[0]).forEach(([, draw]) => draw());
+  g.restore();
+}
+
+/**
+ * The ball bouncing on the clay and the banner fluttering, drawn every frame over the
+ * front layer. In canvas pixels, like the rest of the court.
+ */
+export function drawCourtMoving(g: Ctx, art: Map<string, HTMLImageElement>, shade: (img: HTMLImageElement) => CanvasImageSource, now: number) {
+  const { shadow } = tools(g);
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  const banner = art.get(BANNER[0]);
+  if (banner) {
+    const [, cx, base] = BANNER, pic = shade(banner), x = Math.round(cx - banner.width / 2), y = base - banner.height;
+    shadow(cx, base, banner.width);
+    /* the flag ripples; the pole and crossbar at the top and the stone foot stay still */
+    for (let sy = 0; sy < banner.height; sy += 3) {
+      const loose = sy > 24 && sy < 78;
+      const dx = loose ? Math.round(Math.sin(now / 260 - sy / 11) * 2 * ((sy - 24) / 54)) : 0;
+      g.drawImage(pic, 0, sy, banner.width, 3, x + dx, y + sy, banner.width, 3);
+    }
+  }
+  const ball = art.get(BALL[0]);
+  if (ball) {
+    const [, cx, base] = BALL, t = (now / 1100) % 1;
+    const up = Math.round(4 * t * (1 - t) * 34) * 1, squash = t < 0.08 || t > 0.92 ? 3 : 0;
+    shadow(cx, base, ball.width * (1 - up / 90));
+    g.drawImage(shade(ball), Math.round(cx - ball.width / 2 - squash / 2), base - ball.height - up + squash, ball.width + squash, ball.height - squash);
+  }
   g.restore();
 }
 
