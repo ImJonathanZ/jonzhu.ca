@@ -176,6 +176,23 @@ export function drawLights(ctx: Ctx, C: Palette, { now, reduce, art, area, lit, 
     ctx.fillStyle = `rgba(${C.star},${a.toFixed(2)})`;
     ctx.fillRect(st.x, st.y, 1, 1);
   }
+  /* Chevrons at the edge of the road, so it's clear you can walk (or tap) your way off the map */
+  for (const e of area.exits) {
+    const cy = Math.round(((e.rows[0] + e.rows[e.rows.length - 1]) / 2) * T + T / 2);
+    const nudge = reduce ? 0 : Math.round(Math.sin(now / 220) * 1.5);
+    const dir = e.side === "r" ? 1 : -1;
+    const tip = e.side === "r" ? W * T - 3 + nudge : 2 - nudge;
+    ctx.fillStyle = C.gold;
+    ctx.globalAlpha = reduce ? 0.85 : 0.6 + 0.3 * Math.sin(now / 300);
+    for (const back of [0, 7]) {
+      for (let i = 0; i < 6; i++) {
+        const x = tip - dir * (back + 5 - i) - (dir > 0 ? 2 : 0);
+        ctx.fillRect(x, cy - 6 + i, 3, 1);
+        ctx.fillRect(x, cy + 5 - i, 3, 1);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
   area.lamps.forEach(([tx, ty], i) => {
     const lx = tx * T, ly = ty * T;
     const f = reduce ? 0.2 : 0.17 + 0.04 * Math.sin(now / 300 + i);
