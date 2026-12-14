@@ -1,6 +1,6 @@
 # jonzhu.ca
 
-My portfolio site: a small pixel town at night. Walk around with the arrow keys or WASD (or tap), and step into a building to visit a page.
+My portfolio site: a small pixel town that follows your time of day (sunrise, day, sunset, night). Walk around with the arrow keys or WASD (or tap), and step into a building to visit a page.
 
 | Building | Page |
 | --- | --- |

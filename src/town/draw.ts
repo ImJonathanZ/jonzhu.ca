@@ -7,6 +7,23 @@ import lampArt from "./sprites/lamp.png";
 import signArt from "./sprites/sign.png";
 import grassArt from "./sprites/grass.png";
 import pathArt from "./sprites/path.png";
+import libraryArt from "./sprites/library.png";
+import workshopArt from "./sprites/workshop.png";
+import postArt from "./sprites/post.png";
+import musicArt from "./sprites/music.png";
+import gymArt from "./sprites/gym.png";
+import libraryDayArt from "./sprites/library-day.png";
+import workshopDayArt from "./sprites/workshop-day.png";
+import postDayArt from "./sprites/post-day.png";
+import musicDayArt from "./sprites/music-day.png";
+import gymDayArt from "./sprites/gym-day.png";
+import lampDayArt from "./sprites/lamp-day.png";
+
+/** Daytime versions, with dark glass instead of lit windows (made by scripts/make-day-sprites.py). */
+const dayArt: Record<string, string> = {
+  [libraryArt]: libraryDayArt, [workshopArt]: workshopDayArt, [postArt]: postDayArt,
+  [musicArt]: musicDayArt, [gymArt]: gymDayArt, [lampArt]: lampDayArt
+};
 
 /** Deterministic pseudo random number in [0, 1), so the grass looks the same every visit. */
 const rnd = (i: number) => { const s = Math.sin(i * 12.9898) * 43758.5453; return s - Math.floor(s); };
@@ -18,7 +35,7 @@ export type Art = Map<string, HTMLImageElement>;
 
 export function loadArt(): Promise<Art> {
   const marks = Object.values(areas).flatMap((a) => a.landmarks.map((m) => m.art));
-  const urls = [...buildings.map((b) => b.art), ...marks, tower.art, meSheet, treeArt, lampArt, signArt, grassArt, pathArt];
+  const urls = [...buildings.map((b) => b.art), ...marks, tower.art, meSheet, treeArt, lampArt, signArt, grassArt, pathArt, ...Object.values(dayArt)];
   return Promise.all(urls.map((u) => new Promise<[string, HTMLImageElement]>((ok, fail) => {
     const img = new Image();
     img.onload = () => ok([u, img]);
@@ -31,7 +48,7 @@ export function loadArt(): Promise<Art> {
 const snap = (v: number) => Math.round(v * S) / S;
 
 /** Draw an image at one real pixel per image pixel, centred on cx and standing on bottom. */
-function stand(g: Ctx, img: HTMLImageElement, cx: number, bottom: number) {
+function stand(g: Ctx, img: HTMLImageElement | HTMLCanvasElement, cx: number, bottom: number) {
   const w = img.width / S, h = img.height / S;
   g.drawImage(img, snap(cx - w / 2), snap(bottom - h), w, h);
 }
@@ -55,19 +72,18 @@ export function drawStatic(g: Ctx, C: Palette, art: Art, area: Area) {
   const r = (c: string | CanvasPattern, x: number, y: number, w: number, h: number) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
   const { kind } = area;
   const u = 1 / S;
+  /* the same sprite with its lights off, when the scene calls for it */
+  const pick = (url: string) => art.get((C.lightsOff && dayArt[url]) || url);
   const grass = fill(g, art.get(grassArt), C.grass), dirt = fill(g, art.get(pathArt), C.path);
   r(grass, 0, 0, W * T, H * T);
-  /* sky, moon and the Toronto skyline over a low hedge */
-  r(C.sky, 0, 0, W * T, SKY);
-  r(C.sky2, 0, SKY - 7, W * T, 7);
-  /* a crescent moon, one real pixel at a time */
-  for (let i = -14; i <= 14; i++) for (let j = -14; j <= 14; j++) {
-    const lit = i * i + j * j <= 196, bite = (i - 6) * (i - 6) + (j + 4) * (j + 4) <= 150;
-    if (lit && !bite) r(i * i + j * j > 150 ? C.moonShade : C.moon, 360 + i * u, 14 + j * u, u, u);
-  }
+  /* sky, sun or moon, clouds and the Toronto skyline over a low hedge */
+  const bands = C.sky.length;
+  C.sky.forEach((c, i) => { const y0 = Math.round((i * SKY) / bands), y1 = Math.round(((i + 1) * SKY) / bands); r(c, 0, y0, W * T, y1 - y0); });
+  drawBody(r, C);
+  drawClouds(r, C);
   drawSkyline(r, C);
   const cn = art.get(tower.art);
-  if (cn) stand(g, cn, tower.x, SKY + 1);
+  if (cn) stand(g, C.tint ? tinted(cn, C.tint) : cn, tower.x, SKY + 1);
   /* hedge: only the bottom half of its row, so the sky has room for the whole tower */
   for (let x = 0; x < W; x++) { r(C.hedge, x * T, SKY, T, 3 * T - SKY); r(C.hedge2, x * T + 2, SKY + 2, 5, 3); r(C.hedge2, x * T + 9, SKY + 4, 5, 3); }
   r("rgba(0,0,0,.25)", 0, 3 * T, W * T, 2);
@@ -112,7 +128,7 @@ export function drawStatic(g: Ctx, C: Palette, art: Art, area: Area) {
   /* buildings, landmarks, trees, lamps and signs, back to front */
   const things: [number, () => void][] = [];
   for (const b of [...area.buildings, ...area.landmarks]) {
-    const img = art.get(b.art);
+    const img = pick(b.art);
     const cx = (b.x + b.w / 2) * T, base = (b.y + b.h) * T;
     things.push([base, () => {
       /* a soft contact shadow, so the art sits on the grass */
@@ -126,7 +142,7 @@ export function drawStatic(g: Ctx, C: Palette, art: Art, area: Area) {
       else placeholder(r, b, C);
     }]);
   }
-  const tree = art.get(treeArt), lamp = art.get(lampArt), post = art.get(signArt);
+  const tree = art.get(treeArt), lamp = pick(lampArt), post = art.get(signArt);
   for (const [tx, ty] of area.trees) things.push([ty * T + T, () => {
     const px = tx * T, py = ty * T;
     if (tree) { stand(g, tree, px + T / 2, py + T); return; }
@@ -145,6 +161,31 @@ export function drawStatic(g: Ctx, C: Palette, art: Art, area: Area) {
     r("#7a5b43", sx + 1, sy + 1, 14, 8);
   }]);
   things.sort((a, b) => a[0] - b[0]).forEach(([, draw]) => draw());
+  grade(g, C);
+}
+
+/** A copy of a sprite with a colour multiplied over it, so the CN Tower takes the light too. */
+function tinted(img: HTMLImageElement, colour: string): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  c.width = img.width; c.height = img.height;
+  const k = c.getContext("2d")!;
+  k.drawImage(img, 0, 0);
+  k.fillStyle = colour;
+  k.globalCompositeOperation = "multiply";
+  k.fillRect(0, 0, c.width, c.height);
+  k.globalCompositeOperation = "destination-in";
+  k.drawImage(img, 0, 0);
+  return c;
+}
+
+/** The light of the hour over the ground, buildings and trees (not the sky, which has its own colours). */
+function grade(g: Ctx, C: Palette) {
+  if (!C.tint && !C.lift) return;
+  g.save();
+  g.beginPath(); g.rect(0, SKY, W * T, H * T - SKY); g.clip();
+  if (C.tint) { g.globalCompositeOperation = "multiply"; g.fillStyle = C.tint; g.fillRect(0, SKY, W * T, H * T - SKY); }
+  if (C.lift) { g.globalCompositeOperation = "screen"; g.fillStyle = C.lift; g.fillRect(0, SKY, W * T, H * T - SKY); }
+  g.restore();
 }
 
 /** A plain block in the art's place, for the moment before the images arrive. */
@@ -157,9 +198,43 @@ const SKY = 2 * T + 8;
 /** How far the skyline reaches either side of the CN Tower, in pixels */
 const CITY = 86;
 
+type Rect = (c: string, x: number, y: number, w: number, h: number) => void;
+
+/** The moon (a crescent) or the sun (a disc with a soft halo), one real pixel at a time. */
+function drawBody(r: Rect, C: Palette) {
+  const u = 1 / S, [bx, by] = C.bodyAt;
+  if (C.body === "moon") {
+    for (let i = -14; i <= 14; i++) for (let j = -14; j <= 14; j++) {
+      const lit = i * i + j * j <= 196, bite = (i - 6) * (i - 6) + (j + 4) * (j + 4) <= 150;
+      if (lit && !bite) r(i * i + j * j > 150 ? C.bodyShade : C.bodyColor, bx + i * u, by + j * u, u, u);
+    }
+    return;
+  }
+  if (C.halo) for (let i = -48; i <= 48; i++) for (let j = -48; j <= 48; j++) {
+    const d = Math.sqrt(i * i + j * j);
+    if (d > 24 && d <= 46 && (i + j) % 2 === 0) r(`${C.halo}${(0.16 * (1 - (d - 24) / 22)).toFixed(3)})`, bx + i * u, by + j * u, u, u);
+  }
+  for (let i = -22; i <= 22; i++) for (let j = -22; j <= 22; j++) {
+    const d = i * i + j * j;
+    if (d <= 484) r(d > 400 ? C.bodyShade : C.bodyColor, bx + i * u, by + j * u, u, u);
+  }
+}
+
+/** Flat pixel clouds, in the same places on every visit. Shaded underneath. */
+function drawClouds(r: Rect, C: Palette) {
+  for (let i = 0; i < C.clouds; i++) {
+    const x = 20 + ((i * 83 + Math.floor(rnd(i + 20) * 40)) % (W * T - 60)), y = 5 + Math.floor(rnd(i + 70) * 18);
+    if (Math.abs(x + 12 - tower.x) < 22) continue;
+    const w = 18 + Math.floor(rnd(i + 120) * 16);
+    r(C.cloud, x + 3, y, w - 6, 2); r(C.cloud, x, y + 2, w, 2);
+    r(C.cloud, x + 6, y - 2, 6 + Math.floor(rnd(i) * 4), 2);
+    r(C.cloudShade, x + 1, y + 3, w - 2, 1);
+  }
+}
+
 /** Office towers and condos either side of the CN Tower, one real pixel of window at a time.
     Taller near the tower, shorter out to the edges, the same on every visit. */
-function drawSkyline(r: (c: string, x: number, y: number, w: number, h: number) => void, C: Palette) {
+function drawSkyline(r: Rect, C: Palette) {
   const u = 1 / S;
   let x = tower.x - CITY, i = 0;
   while (x < tower.x + CITY) {
@@ -173,7 +248,7 @@ function drawSkyline(r: (c: string, x: number, y: number, w: number, h: number) 
     /* a few lit windows */
     for (let wy = top + 2; wy < SKY - 1; wy += 2) for (let wx = x + 1; wx < x + w - 1; wx += 1.5) {
       const k = rnd(i * 97 + wy * 13 + wx * 7);
-      if (k < 0.16) r(k < 0.05 ? C.cityCool : C.windowLit, snap(wx), wy, u, u);
+      if (k < 0.16 * C.cityLit) r(k < 0.05 * C.cityLit ? C.cityCool : C.windowLit, snap(wx), wy, u, u);
     }
     x += w + (rnd(i + 500) < 0.3 ? 1 : 0);
     i++;
@@ -222,9 +297,9 @@ export function drawLights(ctx: Ctx, C: Palette, { now, reduce, art, area, lit, 
     }
     ctx.globalAlpha = 1;
   }
-  area.lamps.forEach(([tx, ty], i) => {
+  if (C.lamps > 0) area.lamps.forEach(([tx, ty], i) => {
     const lx = tx * T, ly = ty * T;
-    const f = reduce ? 0.2 : 0.17 + 0.04 * Math.sin(now / 300 + i);
+    const f = C.lamps * (reduce ? 0.2 : 0.17 + 0.04 * Math.sin(now / 300 + i));
     const gr = ctx.createRadialGradient(lx + 8, ly - 2, 1, lx + 8, ly - 2, 26);
     gr.addColorStop(0, `${C.glow}${f.toFixed(2)})`); gr.addColorStop(1, `${C.glow}0)`);
     ctx.fillStyle = gr; ctx.fillRect(lx - 20, ly - 24, 56, 56);
