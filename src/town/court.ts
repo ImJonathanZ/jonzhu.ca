@@ -19,6 +19,8 @@ export const courtArt = [benchArt, bleacherArt, cartArt, ballArt, scoreArt, chai
 
 /* The two that move: [sprite, centre x, bottom y] */
 const BANNER = [bannerArt, 214, 420] as const, BALL = [ballArt, 372, 500] as const;
+/* the hanging cloth within the banner sprite: right of the pole, under the crossbar */
+const CLOTH = { left: 20, top: 24, bottom: 74 };
 
 /* [sprite, centre x, bottom y] */
 const PROPS: [string, number, number][] = [
@@ -179,12 +181,17 @@ export function drawCourtMoving(g: Ctx, art: Map<string, HTMLImageElement>, shad
   if (banner) {
     const [, cx, base] = BANNER, pic = shade(banner), x = Math.round(cx - banner.width / 2), y = base - banner.height;
     shadow(cx, base, banner.width);
-    /* the flag ripples; the pole and crossbar at the top and the stone foot stay still */
-    for (let sy = 0; sy < banner.height; sy += 3) {
-      const loose = sy > 24 && sy < 78;
-      const dx = loose ? Math.round(Math.sin(now / 260 - sy / 11) * 2 * ((sy - 24) / 54)) : 0;
-      g.drawImage(pic, 0, sy, banner.width, 3, x + dx, y + sy, banner.width, 3);
+    /* Only the cloth ripples. It goes down first, so the pole stays in front of it, and
+     * then everything around it goes on top where it always is. */
+    const w = banner.width, h = banner.height, { left, top, bottom } = CLOTH;
+    for (let sy = top; sy < bottom; sy += 3) {
+      const rows = Math.min(3, bottom - sy);
+      const dx = Math.round(Math.sin(now / 260 - sy / 11) * 2 * ((sy - top) / (bottom - top)));
+      g.drawImage(pic, left, sy, w - left, rows, x + left + dx, y + sy, w - left, rows);
     }
+    g.drawImage(pic, 0, 0, w, top, x, y, w, top);
+    g.drawImage(pic, 0, top, left, bottom - top, x, y + top, left, bottom - top);
+    g.drawImage(pic, 0, bottom, w, h - bottom, x, y + bottom, w, h - bottom);
   }
   const ball = art.get(BALL[0]);
   if (ball) {
