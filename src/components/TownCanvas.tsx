@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import { createTown, type TownHandle, type TownHooks } from "../town/engine";
-import type { TimeOfDay } from "../town/palette";
+import type { Look, TimeOfDay } from "../town/palette";
 import type { BuildingId } from "../town/map";
 import { H, S, T, W } from "../town/map";
 
@@ -8,6 +8,8 @@ export interface TownCanvasHandle {
   setHover(id: BuildingId | null): void;
   /** Walk to a building, then go in. False when the town isn't running (no canvas support). */
   visit(id: BuildingId): boolean;
+  look(): Look;
+  setLook(look: Look): void;
 }
 
 interface Props extends TownHooks {
@@ -29,14 +31,17 @@ export const TownCanvas = forwardRef<TownCanvasHandle, Props>(function TownCanva
     town.current = createTown(cv, plates.current, {
       talk: (t) => latest.current.talk(t),
       mark: (id) => latest.current.mark(id),
-      navigate: (href) => latest.current.navigate(href)
+      navigate: (href) => latest.current.navigate(href),
+      secret: () => latest.current.secret()
     }, time);
     return () => { town.current?.destroy(); town.current = null; };
   }, [time]);
 
   useImperativeHandle(ref, () => ({
     setHover: (id) => town.current?.setHover(id),
-    visit: (id) => { if (!town.current) return false; town.current.visit(id); return true; }
+    visit: (id) => { if (!town.current) return false; town.current.visit(id); return true; },
+    look: () => town.current?.look() ?? { time: "auto", season: "auto" },
+    setLook: (look) => town.current?.setLook(look)
   }), []);
 
   return (
