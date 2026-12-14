@@ -52,6 +52,18 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offse
 .recruiter div{background:var(--panel);border:2px solid #2e3350;padding:12px 14px;font-size:15px;color:var(--mut)}
 .recruiter b{display:block;font:700 11px "Space Grotesk";color:var(--sage);margin-bottom:2px}
 .recruiter span{color:var(--ink)}
+/* The Time Stone, a hidden menu for the time and season. It is centred on the town inside the map's frame,
+   so it never covers the dialogue box; on a small map it scrolls instead of spilling out. */
+.time-stone{position:absolute;inset:0;z-index:2;margin:auto;height:fit-content;width:min(440px,calc(100% - 24px));max-height:calc(100% - 16px);overflow:auto;color:var(--ink)}
+.time-stone:focus{outline:none}
+.time-stone h2{margin:0 0 6px;font-size:20px}
+.time-stone p{margin:0 44px 4px 0;font-size:14px;line-height:1.4}
+.time-stone fieldset{border:0;margin:0;padding:8px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.time-stone legend{float:left;width:100%;padding:0;font:700 12px "Space Grotesk";color:var(--gold);letter-spacing:.08em}
+.time-stone button{min-height:40px;padding:6px 11px;font:700 12px "Space Grotesk";letter-spacing:.06em;text-transform:uppercase;color:var(--ink);background:var(--night);border:2px solid var(--mut);border-radius:0;cursor:pointer}
+.time-stone button:hover{border-color:var(--gold);color:var(--gold)}
+.time-stone button[aria-pressed=true]{background:var(--gold);border-color:var(--ink);color:var(--night)}
+.time-stone .close{position:absolute;right:10px;top:10px;min-width:40px}
 @media(max-width:760px){.recruiter{grid-template-columns:1fr 1fr}.hint{display:none}}
 /* Bigger than a phone: size the map from the window, so it and the dialogue box under it fit
    without scrolling. 310px is the header, the dialogue box, the footer and the gaps. The map never drops

@@ -2,9 +2,11 @@ import { useCallback, useRef, useState, type CSSProperties, type MouseEvent, typ
 import { Layout } from "../components/Layout";
 import { DialogueBox } from "../components/DialogueBox";
 import { TownCanvas, type TownCanvasHandle } from "../components/TownCanvas";
+import { TimeStone } from "../components/TimeStone";
 import { projects } from "../data/projects";
 import { hrefOf } from "../data/site";
 import { byId, type BuildingId } from "../town/map";
+import type { Look } from "../town/palette";
 
 const INTRO = "Hey, welcome to my town! I'm a data analyst and software developer finishing my MEng at Waterloo. Walk into a building, or pick a place below.";
 
@@ -28,6 +30,11 @@ export default function Home() {
   const [marked, setMarked] = useState<BuildingId | null>(null);
   const town = useRef<TownCanvasHandle>(null);
 
+  /* the hidden menu: null until the dog has been petted three times */
+  const [stone, setStone] = useState<Look | null>(null);
+  const secret = useCallback(() => setStone(town.current?.look() ?? null), []);
+  const pickLook = (look: Look) => { town.current?.setLook(look); setStone(look); };
+
   const talk = useCallback((text: string) => setLine(text), []);
   const navigate = useCallback((href: string) => { window.location.href = href; }, []);
   const hover = (id: BuildingId | null) => () => town.current?.setHover(id);
@@ -42,9 +49,11 @@ export default function Home() {
     <Layout current="town">
       <div className="town">
         <div className="stage">
-          <TownCanvas ref={town} talk={talk} mark={setMarked} navigate={navigate} />
+          <TownCanvas ref={town} talk={talk} mark={setMarked} navigate={navigate} secret={secret} />
           <h1 className="title-plate">Jonathan Zhu</h1>
           <div className="hint">ARROWS / WASD OR TAP TO WALK</div>
+          {/* inside the map's frame, so it sits on the town and never over the dialogue box */}
+          {stone && <TimeStone look={stone} onPick={pickLook} onClose={() => setStone(null)} />}
         </div>
 
         <DialogueBox who="JONATHAN" text={line} typewriter>
