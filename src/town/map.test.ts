@@ -113,3 +113,14 @@ describe("the rec field", () => {
     expect(park.exitNear(1, 8)!.exit.to).toBe("town");
   });
 });
+
+describe("clicking a landmark", () => {
+  it("has a spot to walk to, on open ground right beside it", () => {
+    for (const m of park.landmarks) {
+      const [x, y] = m.spot;
+      expect(park.findPath(park.start, m.spot), m.id).not.toBeNull();
+      expect(x >= m.x && x < m.x + m.w, m.id).toBe(true);
+      expect(y === m.y - 1 || y === m.y + m.h, m.id).toBe(true);
+    }
+  });
+});
