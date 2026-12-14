@@ -21,12 +21,23 @@ import gymDayArt from "./sprites/gym-day.png";
 import foodArt from "./sprites/food.png";
 import foodDayArt from "./sprites/food-day.png";
 import lampDayArt from "./sprites/lamp-day.png";
+import cherryArt from "./sprites/cherry.png";
+import mapleArt from "./sprites/maple.png";
+import pineArt from "./sprites/pine.png";
+import dogArt from "./sprites/dog.png";
 
 /** Daytime versions, with dark glass instead of lit windows (made by scripts/make-day-sprites.py). */
 const dayArt: Record<string, string> = {
   [libraryArt]: libraryDayArt, [workshopArt]: workshopDayArt, [postArt]: postDayArt,
   [musicArt]: musicDayArt, [gymArt]: gymDayArt, [foodArt]: foodDayArt, [lampArt]: lampDayArt
 };
+
+/** Decor that is drawn every frame, swaying, instead of being part of the still background.
+    The number is how far the top moves, in art pixels. */
+export const SWAY: Record<string, number> = { [cherryArt]: 2, [mapleArt]: 2, [pineArt]: 1.5 };
+
+/** The part of the dog's sprite that wags: left, top, width, height. */
+export const DOG_TAIL = { art: dogArt, x: 43, y: 33, w: 8, h: 9 };
 
 /** Deterministic pseudo random number in [0, 1), so the grass looks the same every visit. */
 const rnd = (i: number) => { const s = Math.sin(i * 12.9898) * 43758.5453; return s - Math.floor(s); };
@@ -57,7 +68,17 @@ function stand(g: Ctx, img: HTMLImageElement | HTMLCanvasElement, cx: number, bo
   g.drawImage(img, snap(cx - w / 2), snap(bottom - h), w, h);
 }
 
-/** Where a building's or landmark's art starts at the/** Where a building's or landmark's art starts at the top, in pixels. */
+/** Where a building's or landmark's art starts at the/** A copy of a picture with a rectangle of it rubbed out. */
+function without(img: HTMLImageElement, box: { x: number; y: number; w: number; h: number }): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  c.width = img.width; c.height = img.height;
+  const k = c.getContext("2d")!;
+  k.drawImage(img, 0, 0);
+  k.clearRect(box.x, box.y, box.w, box.h);
+  return c;
+}
+
+/** Where a building's or landmark's art starts at the top, in pixels. */
 export function artTop(b: Building | Landmark, art: Art): number {
   const img = b.art ? art.get(b.art) : undefined;
   return img ? (b.y + b.h) * T - img.height / S : b.y * T;
@@ -71,8 +92,9 @@ function fill(g: Ctx, img: HTMLImageElement | undefined, flat: string): string |
   return pat;
 }
 
-/** Everything that never moves in an area, drawn once onto an offscreen canvas (already scaled by S). */
-export function drawStatic(g: Ctx, C: Palette, art: Art, area: Area) {
+/** Everything that never moves in an area, drawn once onto an offscreen canvas (already scaled by S).
+    With `live` scenery, the things that move are left out for drawAmbient to draw every frame. */
+export function drawStatic(g: Ctx, C: Palette, art: Art, area: Area, live: boolean) {
   const r = (c: string | CanvasPattern, x: number, y: number, w: number, h: number) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
   const { kind } = area;
   const u = 1 / S;
@@ -84,7 +106,7 @@ export function drawStatic(g: Ctx, C: Palette, art: Art, area: Area) {
   const bands = C.sky.length;
   C.sky.forEach((c, i) => { const y0 = Math.round((i * SKY) / bands), y1 = Math.round(((i + 1) * SKY) / bands); r(c, 0, y0, W * T, y1 - y0); });
   drawBody(r, C);
-  drawClouds(r, C);
+  if (!live) drawClouds(r, C);
   drawSkyline(r, C);
   const cn = art.get(tower.art);
   if (cn) stand(g, C.tint ? multiplied(cn, C.tint) : cn, tower.x, SKY + 1);
@@ -145,12 +167,14 @@ export function drawStatic(g: Ctx, C: Palette, art: Art, area: Area) {
   }
   for (const d of area.decor ?? []) {
     const img = art.get(d.art), base = (d.y + d.h) * T;
-    if (img) things.push([base, () => stand(g, img, (d.x + d.w / 2) * T, base)]);
+    if (!img || (live && SWAY[d.art])) continue;
+    const still = live && d.art === DOG_TAIL.art ? without(img, DOG_TAIL) : img;
+    things.push([base, () => stand(g, still, (d.x + d.w / 2) * T, base)]);
   }
   const tree = art.get(treeArt), lamp = pick(lampArt), post = art.get(signArt);
   for (const [tx, ty] of area.trees) things.push([ty * T + T, () => {
     const px = tx * T, py = ty * T;
-    if (tree) { stand(g, tree, px + T / 2, py + T); return; }
+    if (tree) { if (!live) stand(g, tree, px + T / 2, py + T); return; }
     r(C.shadow, px + 1, py + 12, 14, 4);
     r(C.trunk, px + 6, py + 10, 4, 6);
     r(C.tree, px + 1, py - 4, 14, 14);
@@ -170,9 +194,9 @@ export function drawStatic(g: Ctx, C: Palette, art: Art, area: Area) {
 }
 
 /** What stands in front of Jonathan in an area, on its own see-through canvas, in the same light. */
-export function drawFront(g: Ctx, C: Palette, art: Art, area: Area) {
+export function drawFront(g: Ctx, C: Palette, art: Art, area: Area, live: boolean) {
   if (!area.court) return;
-  drawCourtFront(g, art, C.showStars ? "#c4bcd0" : null);
+  drawCourtFront(g, art, C.showStars ? "#c4bcd0" : null, live);
   if (!C.tint && !C.lift) return;
   const before = document.createElement("canvas");
   before.width = g.canvas.width; before.height = g.canvas.height;
@@ -228,7 +252,7 @@ function drawBody(r: Rect, C: Palette) {
 }
 
 /** Flat pixel clouds, in the same places on every visit. Shaded underneath. */
-function drawClouds(r: Rect, C: Palette) {
+export function drawClouds(r: Rect, C: Palette) {
   for (let i = 0; i < C.clouds; i++) {
     const x = 20 + ((i * 83 + Math.floor(rnd(i + 20) * 40)) % (W * T - 60)), y = 5 + Math.floor(rnd(i + 70) * 18);
     if (Math.abs(x + 12 - tower.x) < 22) continue;

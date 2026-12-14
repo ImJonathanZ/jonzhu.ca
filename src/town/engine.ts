@@ -1,5 +1,6 @@
 import { getPalette, pickScene, type TimeOfDay } from "./palette";
 import { townConfig } from "./config";
+import { drawAmbient, drawAmbientFront } from "./ambient";
 import { drawStatic, drawFront, drawLights, drawMe, loadArt, FRAMES, type Art, type Facing } from "./draw";
 import {
   T, S, W, H, areas, arrival, byId, hrefFor, prettyName,
@@ -41,6 +42,8 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time?: TimeO
   let C = getPalette(scene);
   const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
+  const live = townConfig.animateScenery && !reduce;
+
   /* The ground, buildings and landmarks never move: draw them once, and again when the art arrives. */
   let art: Art = new Map();
   let alive = true;
@@ -53,7 +56,7 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time?: TimeO
       const g = bg.getContext("2d")!;
       g.setTransform(S, 0, 0, S, 0, 0);
       g.imageSmoothingEnabled = false;
-      drawStatic(g, C, art, a);
+      drawStatic(g, C, art, a, live);
       bgs.set(a, bg);
       if (!a.court) continue;
       const fg = fronts.get(a) ?? document.createElement("canvas");
@@ -61,7 +64,7 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time?: TimeO
       const f = fg.getContext("2d")!;
       f.setTransform(S, 0, 0, S, 0, 0);
       f.imageSmoothingEnabled = false;
-      drawFront(f, C, art, a);
+      drawFront(f, C, art, a, live);
       fronts.set(a, fg);
     }
   };
@@ -164,6 +167,7 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time?: TimeO
       const k = playing.get(b) ?? 0;
       playing.set(b, Math.max(0, Math.min(1, k + (want ? dt : -dt) / 260)));
     }
+    if (live) drawAmbient(ctx, C, art, area, now);
     drawLights(ctx, C, { now, reduce, art, area, lit: (b) => b === hover || b === here, play: (b) => playing.get(b) ?? 0 });
     if (me.moving) {
       const k = Math.min(1, (now - me.t) / STEP_MS);
@@ -175,6 +179,7 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time?: TimeO
     drawMe(ctx, C, art, me.fx * T, me.fy * T, me.dir, fr, now, reduce);
     const fg = fronts.get(area);
     if (fg) ctx.drawImage(fg, 0, 0, W * T, H * T);
+    if (live) drawAmbientFront(ctx, C, art, area, now);
     const fade = 1 - (now - fadeAt) / 420;
     if (fade > 0) { ctx.fillStyle = `rgba(13,16,32,${fade.toFixed(2)})`; ctx.fillRect(0, 0, W * T, H * T); }
     raf = requestAnimationFrame(frame);
