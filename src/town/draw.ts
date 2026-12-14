@@ -406,7 +406,7 @@ export function drawPlates(g: Ctx, C: Palette, { art, area, lit }: Pick<FrameSta
   }
   for (const b of area.buildings) {
     const on = lit(b);
-    const top = Math.max(34, Math.round(artTop(b, art) - (b.plateLift ?? 0) / S) - 6);
+    const top = b.plateTop ?? Math.max(34, Math.round(artTop(b, art)) - 6);
     plate(b.name, (b.x + b.w / 2) * T, top, on ? C.gold : C.deep, on ? "#14182b" : C.ink);
   }
 }
