@@ -7,6 +7,23 @@ import lampArt from "./sprites/lamp.png";
 import signArt from "./sprites/sign.png";
 import grassArt from "./sprites/grass.png";
 import pathArt from "./sprites/path.png";
+import libraryArt from "./sprites/library.png";
+import workshopArt from "./sprites/workshop.png";
+import postArt from "./sprites/post.png";
+import musicArt from "./sprites/music.png";
+import gymArt from "./sprites/gym.png";
+import libraryDayArt from "./sprites/library-day.png";
+import workshopDayArt from "./sprites/workshop-day.png";
+import postDayArt from "./sprites/post-day.png";
+import musicDayArt from "./sprites/music-day.png";
+import gymDayArt from "./sprites/gym-day.png";
+import lampDayArt from "./sprites/lamp-day.png";
+
+/** Daytime versions, with dark glass instead of lit windows (made by scripts/make-day-sprites.py). */
+const dayArt: Record<string, string> = {
+  [libraryArt]: libraryDayArt, [workshopArt]: workshopDayArt, [postArt]: postDayArt,
+  [musicArt]: musicDayArt, [gymArt]: gymDayArt, [lampArt]: lampDayArt
+};
 
 /** Deterministic pseudo random number in [0, 1), so the grass looks the same every visit. */
 const rnd = (i: number) => { const s = Math.sin(i * 12.9898) * 43758.5453; return s - Math.floor(s); };
@@ -18,7 +35,7 @@ export type Art = Map<string, HTMLImageElement>;
 
 export function loadArt(): Promise<Art> {
   const marks = Object.values(areas).flatMap((a) => a.landmarks.map((m) => m.art));
-  const urls = [...buildings.map((b) => b.art), ...marks, tower.art, meSheet, treeArt, lampArt, signArt, grassArt, pathArt];
+  const urls = [...buildings.map((b) => b.art), ...marks, tower.art, meSheet, treeArt, lampArt, signArt, grassArt, pathArt, ...Object.values(dayArt)];
   return Promise.all(urls.map((u) => new Promise<[string, HTMLImageElement]>((ok, fail) => {
     const img = new Image();
     img.onload = () => ok([u, img]);
@@ -55,6 +72,8 @@ export function drawStatic(g: Ctx, C: Palette, art: Art, area: Area) {
   const r = (c: string | CanvasPattern, x: number, y: number, w: number, h: number) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
   const { kind } = area;
   const u = 1 / S;
+  /* the same sprite with its lights off, when the scene calls for it */
+  const pick = (url: string) => art.get((C.lightsOff && dayArt[url]) || url);
   const grass = fill(g, art.get(grassArt), C.grass), dirt = fill(g, art.get(pathArt), C.path);
   r(grass, 0, 0, W * T, H * T);
   /* sky, sun or moon, clouds and the Toronto skyline over a low hedge */
@@ -109,7 +128,7 @@ export function drawStatic(g: Ctx, C: Palette, art: Art, area: Area) {
   /* buildings, landmarks, trees, lamps and signs, back to front */
   const things: [number, () => void][] = [];
   for (const b of [...area.buildings, ...area.landmarks]) {
-    const img = art.get(b.art);
+    const img = pick(b.art);
     const cx = (b.x + b.w / 2) * T, base = (b.y + b.h) * T;
     things.push([base, () => {
       /* a soft contact shadow, so the art sits on the grass */
@@ -123,7 +142,7 @@ export function drawStatic(g: Ctx, C: Palette, art: Art, area: Area) {
       else placeholder(r, b, C);
     }]);
   }
-  const tree = art.get(treeArt), lamp = art.get(lampArt), post = art.get(signArt);
+  const tree = art.get(treeArt), lamp = pick(lampArt), post = art.get(signArt);
   for (const [tx, ty] of area.trees) things.push([ty * T + T, () => {
     const px = tx * T, py = ty * T;
     if (tree) { stand(g, tree, px + T / 2, py + T); return; }

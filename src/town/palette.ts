@@ -30,6 +30,8 @@ export interface Palette {
   /** how bright the street lamps glow, 0 (off) to 1 */
   lamps: number;
   windowLit: string;
+  /** draw the houses and lamps with their daytime art: dark glass, no lit windows */
+  lightsOff: boolean;
   shadow: string;
   showStars: boolean;
   /** colour multiplied over the ground and buildings (light and shade), and one screened on top */
@@ -55,6 +57,7 @@ const night: Palette = {
   city: "#1c2143", city2: "#21274e", cityEdge: "#353e78", cityCool: "#9fb4ff", cityLit: 1,
   lamps: 1,
   shadow: "rgba(0,0,0,.35)",
+  lightsOff: false,
   showStars: true,
   tint: null, lift: null
 };
@@ -70,6 +73,7 @@ const day: Palette = {
   city: "#8197b8", city2: "#8ea3c2", cityEdge: "#bccbe0", cityCool: "#dbe9ff", cityLit: 0,
   lamps: 0,
   shadow: "rgba(20,30,10,.3)",
+  lightsOff: true,
   showStars: false,
   tint: null, lift: "rgba(90,180,40,.24)"
 };
@@ -85,6 +89,7 @@ const sunset: Palette = {
   city: "#3a2f5c", city2: "#43366a", cityEdge: "#d27a6e", cityCool: "#ffd0a0", cityLit: 0.5,
   lamps: 0.6,
   shadow: "rgba(30,10,30,.4)",
+  lightsOff: false,
   showStars: false,
   tint: "#ffd2ac", lift: "rgba(255,130,70,.15)"
 };
@@ -100,6 +105,7 @@ const sunrise: Palette = {
   city: "#464070", city2: "#504a7e", cityEdge: "#e7a0a0", cityCool: "#ffe0c0", cityLit: 0.25,
   lamps: 0.35,
   shadow: "rgba(30,20,40,.38)",
+  lightsOff: false,
   showStars: false,
   tint: "#ffe6e0", lift: "rgba(255,170,160,.17)"
 };
