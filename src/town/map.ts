@@ -150,9 +150,9 @@ const park: AreaDef = {
   id: "park",
   buildings: [],
   landmarks: [
-    { id: "food", name: "FOOD", x: 5, y: 3, w: 7, h: 5, art: foodArt, plate: [134, 30], spot: [8, 8], called: "dumpling place",
+    { id: "food", name: "FOOD", x: 5, y: 3, w: 7, h: 5, art: foodArt, plate: [134, 34], spot: [8, 8], called: "dumpling place",
       say: "The dumpling place. Steamers going all day. I love dumplings." },
-    { id: "gym", name: "GYM", x: 17, y: 3, w: 11, h: 5, art: gymArt, plate: [360, 24], spot: [22, 8], called: "gym",
+    { id: "gym", name: "GYM", x: 17, y: 3, w: 11, h: 5, art: gymArt, plate: [360, 32], spot: [22, 8], called: "gym",
       say: "The gym. Squat rack, a barbell and some dumbbells. This is where the weight training happens." },
     { id: "court", name: "VOLLEYBALL", x: 3, y: 10, w: 24, h: 8, plate: [185, 174], spot: [15, 9], called: "volleyball court",
       say: "The volleyball court. I play middle and outside hitter, not setter." }
