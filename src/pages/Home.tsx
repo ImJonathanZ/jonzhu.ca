@@ -2,9 +2,11 @@ import { useCallback, useRef, useState, type CSSProperties, type MouseEvent, typ
 import { Layout } from "../components/Layout";
 import { DialogueBox } from "../components/DialogueBox";
 import { TownCanvas, type TownCanvasHandle } from "../components/TownCanvas";
+import { Sundial } from "../components/Sundial";
 import { projects } from "../data/projects";
 import { hrefOf } from "../data/site";
 import { byId, type BuildingId } from "../town/map";
+import type { Look } from "../town/palette";
 
 const INTRO = "Hey, welcome to my town! I'm a data analyst and software developer finishing my MEng at Waterloo. Walk into a building, or pick a place below.";
 
@@ -28,6 +30,11 @@ export default function Home() {
   const [marked, setMarked] = useState<BuildingId | null>(null);
   const town = useRef<TownCanvasHandle>(null);
 
+  /* the hidden menu: null until the dog has been petted three times */
+  const [sundial, setSundial] = useState<Look | null>(null);
+  const secret = useCallback(() => setSundial(town.current?.look() ?? null), []);
+  const pickLook = (look: Look) => { town.current?.setLook(look); setSundial(look); };
+
   const talk = useCallback((text: string) => setLine(text), []);
   const navigate = useCallback((href: string) => { window.location.href = href; }, []);
   const hover = (id: BuildingId | null) => () => town.current?.setHover(id);
@@ -42,7 +49,7 @@ export default function Home() {
     <Layout current="town">
       <div className="town">
         <div className="stage">
-          <TownCanvas ref={town} talk={talk} mark={setMarked} navigate={navigate} />
+          <TownCanvas ref={town} talk={talk} mark={setMarked} navigate={navigate} secret={secret} />
           <h1 className="title-plate">Jonathan Zhu</h1>
           <div className="hint">ARROWS / WASD OR TAP TO WALK</div>
         </div>
@@ -84,6 +91,7 @@ export default function Home() {
             </a>
           ))}
         </aside>
+        {sundial && <Sundial look={sundial} onPick={pickLook} onClose={() => setSundial(null)} />}
       </div>
     </Layout>
   );
