@@ -1,11 +1,11 @@
-import { getPalette, pickScene, pickSeason, type TimeOfDay } from "./palette";
+import { getPalette, pickScene, pickSeason, readLook, saveLook, type Look, type Season, type TimeOfDay } from "./palette";
 import { townConfig } from "./config";
 import { drawAmbient, drawAmbientFront } from "./ambient";
 import meSheet from "./sprites/me.png";
 import { drawStatic, drawFront, drawLights, drawSnowfall, drawMe, drawPlates, stampMe, loadArt, FRAMES, type Art, type Facing } from "./draw";
 import {
   T, S, W, H, areas, arrival, byId, hrefFor, prettyName,
-  type Area, type Building, type BuildingId, type Exit, type Landmark, type Tile
+  type Area, type Building, type BuildingId, type Dog, type Exit, type Landmark, type Tile
 } from "./map";
 
 export interface TownHooks {
@@ -15,6 +15,8 @@ export interface TownHooks {
   mark(id: BuildingId | null): void;
   /** Leave the town for a page */
   navigate(href: string): void;
+  /** The dog has been petted enough: open the town sundial */
+  secret(): void;
 }
 
 export interface TownHandle {
@@ -22,10 +24,20 @@ export interface TownHandle {
   setHover(id: BuildingId | null): void;
   /** Walk to a building and go in, as if it was clicked on the map */
   visit(id: BuildingId): void;
+  /** The time and season picked on the town sundial */
+  look(): Look;
+  /** Change them, without reloading */
+  setLook(look: Look): void;
   destroy(): void;
 }
 
 const STEP_MS = 130;
+/* One line for each pet; the last one opens the sundial. */
+const PETS = [
+  "Who's a good dog? Woof!",
+  "Its tail is going. It's digging at something by the doghouse...",
+  "Good find! The dog dug up a little sundial."
+];
 const KEYS: Record<string, Tile> = {
   ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
   w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0], W: [0, -1], S: [0, 1], A: [-1, 0], D: [1, 0]
@@ -41,8 +53,11 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
   const names = plates.getContext("2d")!;
   ctx.setTransform(S, 0, 0, S, 0, 0);
   ctx.imageSmoothingEnabled = false;
-  let scene = time ?? pickScene();
-  const season = pickSeason();
+  let look = readLook();
+  const sceneNow = () => (look.time === "auto" ? time ?? pickScene() : look.time);
+  const seasonNow = () => (look.season === "auto" ? pickSeason() : look.season);
+  let scene = sceneNow();
+  let season = seasonNow();
   let C = getPalette(scene, season);
   const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
@@ -73,11 +88,30 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
     }
   };
   paintBgs();
-  loadArt(season === "winter").then((a) => { if (alive) { art = a; paintBgs(); } }).catch(() => {});
+  /* Each season's pictures are loaded once, when first wanted. */
+  const arts = new Map<Season, Promise<Art>>();
+  const artFor = (s: Season) => {
+    let a = arts.get(s);
+    if (!a) {
+      arts.set(s, (a = loadArt(s === "winter")));
+      a.catch(() => arts.delete(s));
+    }
+    return a;
+  };
+  artFor(season).then((a) => { if (alive && season === seasonNow()) { art = a; paintBgs(); } }).catch(() => {});
+
+  /** Repaint for the scene and season wanted now. A new season waits for its pictures first. */
+  function relight() {
+    const s = seasonNow();
+    artFor(s).then((a) => {
+      if (!alive || s !== seasonNow()) return;
+      art = a; season = s; scene = sceneNow(); C = getPalette(scene, season);
+      paintBgs();
+    }).catch(() => {});
+  }
   /* A tab left open through dusk changes scene by itself. */
-  const clock = time ? 0 : window.setInterval(() => {
-    const now = pickScene();
-    if (now !== scene) { scene = now; C = getPalette(scene, season); paintBgs(); }
+  const clock = window.setInterval(() => {
+    if (sceneNow() !== scene || seasonNow() !== season) relight();
   }, 60000);
 
   let area: Area = areas.town;
@@ -90,6 +124,10 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
   let path: Tile[] = [];
   let autoEnter: Building | null = null;
   let autoLook: Landmark | null = null;
+  let autoPet = false;
+  let pets = 0;
+  let petAt = -1e9;
+  let opening = 0;
   let here: Building | null = null;
   let hover: Building | null = null;
   let held: Tile | null = null;
@@ -110,7 +148,7 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
   function travel(exit: Exit, now: number) {
     const [ax, ay] = arrival(exit, me.y);
     area = areas[exit.to];
-    here = null; hover = null; autoExit = null; autoLook = null; path = [];
+    here = null; hover = null; autoExit = null; autoLook = null; autoPet = false; path = []; pets = 0; petAt = -1e9;
     me.px = ax + (exit.side === "r" ? -1 : 1); me.py = ay; me.x = ax; me.y = ay; me.t = now; me.moving = true;
     fadeAt = reduce ? -1e9 : now;
     hooks.talk(exit.say);
@@ -128,6 +166,7 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
     const sg = area.signAt(x, y), m = area.landmarkAt(x, y);
     if (sg) hooks.talk(sg.say);
     else if (m) hooks.talk(m.say);
+    else if (area.dogAt(x, y)) hooks.talk(touchy ? "A very good dog. It wants a pet." : "A very good dog. Press Enter to pet it.");
     else if (y === 2) hooks.talk("Just hedges up there, and the CN Tower over them. I'm from Toronto.");
   }
 
@@ -139,14 +178,41 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
       else if (!path.length) hooks.mark(hover ? hover.id : null);
     }
     if (b && autoEnter === b && !path.length) go(b);
-    if (autoLook && !path.length) look(autoLook);
+    if (autoLook && !path.length) lookAt(autoLook);
+    if (autoPet && !path.length) pet();
   }
 
   /** Turn to face a landmark and say the line about it. */
-  function look(m: Landmark) {
+  function lookAt(m: Landmark) {
     autoLook = null;
     me.dir = me.y < m.y ? "d" : "u";
     hooks.talk(m.say);
+  }
+
+  /** Is he close enough to reach the dog? */
+  const byTheDog = () => {
+    const d = area.dog;
+    return !!d && [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => area.dogAt(me.x + dx, me.y + dy));
+  };
+
+  function pet() {
+    autoPet = false;
+    if (opening) return;
+    /* face it */
+    me.dir = area.dogAt(me.x - 1, me.y) ? "l" : area.dogAt(me.x, me.y + 1) ? "d" : area.dogAt(me.x, me.y - 1) ? "u" : "r";
+    petAt = performance.now();
+    hooks.talk(PETS[pets]);
+    if (++pets < PETS.length) return;
+    pets = 0;
+    /* a moment to see the heart before the menu covers things */
+    opening = window.setTimeout(() => { opening = 0; held = null; hooks.secret(); }, 500);
+  }
+
+  function walkToDog(d: Dog) {
+    const p = area.findPath([me.x, me.y], d.spot);
+    if (!p) return;
+    path = p; autoEnter = null; autoExit = null; held = null; autoLook = null; autoPet = true;
+    if (!p.length && !me.moving) pet();
   }
 
   function go(b: Building) {
@@ -166,16 +232,16 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
     const p = area.findPath([me.x, me.y], b.door);
     if (!p) return;
     if (!p.length) { go(b); return; }
-    path = p; autoEnter = b; autoLook = null; autoExit = null; held = null;
+    path = p; autoEnter = b; autoPet = false; autoLook = null; autoExit = null; held = null;
     hooks.talk(`Walking to the ${prettyName(b)}...`);
   }
 
   function walkToLandmark(m: Landmark) {
     const p = area.findPath([me.x, me.y], m.spot);
     if (!p) return;
-    path = p; autoEnter = null; autoExit = null; held = null; autoLook = m;
+    path = p; autoEnter = null; autoExit = null; held = null; autoPet = false; autoLook = m;
     if (p.length) hooks.talk(`Walking to the ${m.called}...`);
-    else if (!me.moving) look(m);
+    else if (!me.moving) lookAt(m);
   }
 
   /** The name plates, at the screen's resolution, keeping him and the court's front in front of them. */
@@ -195,6 +261,16 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
     const fg = fronts.get(area);
     if (fg) names.drawImage(fg, 0, 0, W * T, H * T);
     names.globalCompositeOperation = "source-over";
+  }
+
+  /** A little heart that floats up off the dog when it's petted. */
+  function drawHeart(now: number) {
+    const d = area.dog, k = (now - petAt) / 900;
+    if (!d || k >= 1) return;
+    const x = (d.x + 1.5) * T, y = d.y * T + 6 - (reduce ? 0 : Math.round(k * 10));
+    const rows = [".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."];
+    ctx.fillStyle = "#ff6b81";
+    rows.forEach((row, j) => [...row].forEach((c, i) => { if (c === "#") ctx.fillRect(x + i - 3, y + j, 1, 1); }));
   }
 
   function frame(now: number) {
@@ -220,6 +296,7 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
     const fg = fronts.get(area);
     if (fg) ctx.drawImage(fg, 0, 0, W * T, H * T);
     if (live) drawAmbientFront(ctx, C, art, area, now);
+    drawHeart(now);
     if (C.winter && !reduce) drawSnowfall(ctx, now);
     const fade = 1 - (now - fadeAt) / 420;
     if (fade > 0) { ctx.fillStyle = `rgba(13,16,32,${fade.toFixed(2)})`; ctx.fillRect(0, 0, W * T, H * T); }
@@ -234,11 +311,14 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
 
   function onPointerDown(e: PointerEvent) {
     touchy = e.pointerType === "touch";
+    autoPet = false;
     const [tx, ty] = tileAt(e);
     const b = area.buildingAt(tx, ty);
     if (b) { if (here === b) go(b); else walkToBuilding(b); return; }
     const m = area.landmarkAt(tx, ty);
     if (m) { walkToLandmark(m); return; }
+    const d = area.dogAt(tx, ty);
+    if (d) { walkToDog(d); return; }
     const sg = area.signAt(tx, ty);
     if (sg) {
       bump(tx, ty);
@@ -264,16 +344,17 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
   }
 
   function onPointerMove(e: PointerEvent) {
-    const b = area.buildingAt(...tileAt(e));
+    const at = tileAt(e), b = area.buildingAt(...at);
     hover = b;
-    cv.style.cursor = b ? "pointer" : "crosshair";
+    cv.style.cursor = b || area.dogAt(...at) ? "pointer" : "crosshair";
   }
   const onPointerLeave = () => { hover = null; };
 
   const mapVisible = () => { const rc = cv.getBoundingClientRect(); return rc.bottom > 60 && rc.top < innerHeight - 40; };
   const typingInField = (e: KeyboardEvent) => {
     const t = e.target as HTMLElement | null;
-    return !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+    /* keys pressed in the sundial menu are its own, too */
+    return !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || !!t.closest?.("dialog"));
   };
 
   function onKeyDown(e: KeyboardEvent) {
@@ -282,7 +363,7 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
     if (d) {
       if (!mapVisible()) return;
       e.preventDefault();
-      held = d; path = []; autoEnter = null; autoLook = null; autoExit = null;
+      held = d; path = []; autoPet = false; autoEnter = null; autoLook = null; autoExit = null;
       if (!me.moving) stepTo(d[0], d[1], performance.now());
       return;
     }
@@ -290,6 +371,9 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
     if ((e.key === "Enter" || e.key === " ") && here && !t?.closest?.("a,button")) {
       e.preventDefault();
       go(here);
+    } else if ((e.key === "Enter" || e.key === " ") && !me.moving && byTheDog() && mapVisible() && !t?.closest?.("a,button")) {
+      e.preventDefault();
+      if (!e.repeat) pet();
     }
   }
   function onKeyUp(e: KeyboardEvent) {
@@ -315,13 +399,21 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
     visit(id) {
       const b = byId[id];
       /* Reduced motion skips the walk and goes straight in. */
+      autoPet = false;
       if (here === b || reduce) go(b); else walkToBuilding(b);
+    },
+    look: () => look,
+    setLook(next) {
+      look = next;
+      saveLook(next);
+      relight();
     },
     destroy() {
       alive = false;
       clearInterval(clock);
       cancelAnimationFrame(raf);
       window.clearTimeout(leaving);
+      window.clearTimeout(opening);
       cv.removeEventListener("pointerdown", onPointerDown);
       cv.removeEventListener("pointermove", onPointerMove);
       cv.removeEventListener("pointerleave", onPointerLeave);
