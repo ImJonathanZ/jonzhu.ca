@@ -44,7 +44,7 @@ export const TownCanvas = forwardRef<TownCanvasHandle, Props>(function TownCanva
       ref={canvas}
       width={W * T * S}
       height={H * T * S}
-      aria-label="A pixel town, lit for the visitor's time of day. Buildings: Library (About), Workshop (Projects), Post Office (Resume and contact), Music Hall (Music), with the CN Tower on the skyline. Walk east along the main road to reach a rec field with a gym and a volleyball court. Use the links below the map to visit them."
+      aria-label="A pixel town, lit for the visitor's time of day. Buildings: Library (About), Workshop (Projects), Post Office (Resume and contact), Music Hall (Music), with the CN Tower on the skyline. Walk east along the main road to reach a rec field with a gym, a volleyball court and a dumpling place. Use the links below the map to visit them."
     />
   );
 });
