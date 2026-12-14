@@ -63,7 +63,8 @@ export interface Landmark {
   say: string;
 }
 
-export interface Sign { at: Tile; say: string }
+/** A signpost. One with `to` points the way to another area: tapping it walks you there. */
+export interface Sign { at: Tile; say: string; to?: AreaId }
 
 /** Walking off the map on this side, along one of these rows, takes you to another area. */
 export interface Exit { side: "l" | "r"; rows: number[]; to: AreaId; say: string }
@@ -101,7 +102,7 @@ const town: AreaDef = {
   flowers: [[11, 5], [17, 5], [2, 9], [11, 14], [18, 11], [20, 15], [2, 14], [29, 13]],
   signs: [
     { at: [16, 6], say: "The sign says: jonzhu.ca, population 1. Open to visitors, recruiters especially." },
-    { at: [28, 7], say: "The sign points east: Rec field. Gym and volleyball court." }
+    { at: [28, 7], say: "The sign points east: Rec field. Gym and volleyball court.", to: "park" }
   ],
   plaza: [13, 7],
   paths(road) {
@@ -125,7 +126,7 @@ const park: AreaDef = {
   trees: [[1, 4], [12, 4], [15, 6], [24, 4], [27, 6], [2, 12], [6, 14], [10, 16], [13, 12], [26, 12], [28, 16]],
   lamps: [[10, 7], [14, 10], [23, 7]],
   flowers: [[3, 6], [12, 4], [20, 5], [26, 10], [4, 11], [9, 13], [14, 15], [23, 16]],
-  signs: [{ at: [2, 7], say: "The sign points west: back to town." }],
+  signs: [{ at: [2, 7], say: "The sign points west: back to town.", to: "town" }],
   plaza: null,
   paths(road) {
     for (let x = 0; x < 28; x++) { road(x, 8); road(x, 9); }
@@ -149,6 +150,10 @@ export interface Area extends AreaDef {
   signAt(x: number, y: number): Sign | null;
   /** The exit you take by stepping from x, y off the map by dx */
   exitFrom(x: number, y: number, dx: number): Exit | null;
+  /** For a tap at x, y near the edge of the map (or on a sign that points somewhere): the exit,
+      and the road tile on the edge to walk to before stepping off. Taps on a phone are rough,
+      so anywhere in the last 3 columns, within 2 rows of the road, counts. */
+  exitNear(x: number, y: number, to?: AreaId): { exit: Exit; edge: Tile } | null;
 }
 
 function makeArea(def: AreaDef): Area {
@@ -213,6 +218,13 @@ function makeArea(def: AreaDef): Area {
     exitFrom(x, y, dx) {
       const side = x + dx < 0 ? "l" : x + dx >= W ? "r" : null;
       return def.exits.find((e) => e.side === side && e.rows.includes(y)) ?? null;
+    },
+    exitNear(x, y, to) {
+      const side = to ? def.exits.find((e) => e.to === to)?.side : x >= W - 3 ? "r" : x <= 2 ? "l" : null;
+      const exit = def.exits.find((e) => e.side === side && (to || e.rows.some((r) => Math.abs(r - y) <= 2)));
+      if (!exit) return null;
+      const row = exit.rows.reduce((a, r) => (Math.abs(r - y) < Math.abs(a - y) ? r : a));
+      return { exit, edge: [exit.side === "r" ? W - 1 : 0, row] };
     }
   };
 }

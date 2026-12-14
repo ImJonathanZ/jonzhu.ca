@@ -83,4 +83,24 @@ describe("the rec field", () => {
   it("can walk from where you arrive to the far end of the road", () => {
     expect(park.findPath([0, 8], [27, 9])).not.toBeNull();
   });
+
+  it("lets a rough tap near the edge, or the signpost, lead off the map", () => {
+    for (const [x, y] of [[29, 9], [28, 8], [27, 10], [29, 6], [28, 11]] as const) {
+      const way = town.exitNear(x, y)!;
+      expect(way.exit.to).toBe("park");
+      expect(town.walkable(...way.edge)).toBe(true);
+      expect(town.findPath([14, 9], way.edge)).not.toBeNull();
+    }
+    expect(town.exitNear(29, 15)).toBeNull();
+    expect(town.exitNear(20, 9)).toBeNull();
+    expect(town.exitNear(1, 9)).toBeNull();
+    for (const area of [town, park]) {
+      for (const sg of area.signs.filter((s) => s.to)) {
+        const way = area.exitNear(sg.at[0], sg.at[1], sg.to)!;
+        expect(way.exit.to).toBe(sg.to);
+        expect(area.findPath(area.start, way.edge)).not.toBeNull();
+      }
+    }
+    expect(park.exitNear(1, 8)!.exit.to).toBe("town");
+  });
 });

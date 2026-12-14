@@ -174,18 +174,28 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time: TimeOf
     const b = area.buildingAt(tx, ty);
     if (b) { if (here === b) go(b); else walkToBuilding(b); return; }
     if (area.landmarkAt(tx, ty)) { bump(tx, ty); return; }
-    if (area.signAt(tx, ty)) {
+    const sg = area.signAt(tx, ty);
+    if (sg) {
+      bump(tx, ty);
+      /* A sign that points to another area takes you there */
+      const way = sg.to ? area.exitNear(tx, ty, sg.to) : null;
+      if (way) { headOff(way.exit, way.edge); return; }
       const p0 = area.findPath([me.x, me.y], [tx, ty + 1]);
       if (p0) { path = p0; autoEnter = null; autoExit = null; }
-      bump(tx, ty);
       return;
     }
+    /* Tapping near the edge of the map, by the road, keeps going into the next area. */
+    const way = area.exitNear(tx, ty);
+    if (way) { headOff(way.exit, way.edge); return; }
     const p = area.findPath([me.x, me.y], [tx, ty]);
-    if (p) {
-      path = p; autoEnter = null; held = null;
-      /* Tapping the road at the edge of the map keeps going into the next area. */
-      autoExit = tx === 0 || tx === W - 1 ? area.exitFrom(tx, ty, tx === 0 ? -1 : 1) : null;
-    }
+    if (p) { path = p; autoEnter = null; held = null; autoExit = null; }
+  }
+
+  /** Walk along the road to the edge of the map, then off it through the exit. */
+  function headOff(exit: Exit, edge: Tile) {
+    const p = area.findPath([me.x, me.y], edge);
+    if (!p) return;
+    path = p; autoEnter = null; held = null; autoExit = exit;
   }
 
   function onPointerMove(e: PointerEvent) {
