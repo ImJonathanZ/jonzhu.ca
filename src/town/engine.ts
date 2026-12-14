@@ -1,4 +1,4 @@
-import { getPalette, type TimeOfDay } from "./palette";
+import { getPalette, pickScene, type TimeOfDay } from "./palette";
 import { townConfig } from "./config";
 import { drawStatic, drawLights, drawMe, loadArt, FRAMES, type Art, type Facing } from "./draw";
 import {
@@ -33,11 +33,12 @@ const KEYS: Record<string, Tile> = {
  * Runs the walkable town on a canvas: arrows or WASD to walk, Enter to go inside,
  * or click and tap to walk somewhere. The page's shortcut links work without any of this.
  */
-export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time: TimeOfDay = "night"): TownHandle {
+export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time?: TimeOfDay): TownHandle {
   const ctx = cv.getContext("2d")!;
   ctx.setTransform(S, 0, 0, S, 0, 0);
   ctx.imageSmoothingEnabled = false;
-  const C = getPalette(time);
+  let scene = time ?? pickScene();
+  let C = getPalette(scene);
   const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
   /* The ground, buildings and landmarks never move: draw them once, and again when the art arrives. */
@@ -57,6 +58,11 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time: TimeOf
   };
   paintBgs();
   loadArt().then((a) => { if (alive) { art = a; paintBgs(); } }).catch(() => {});
+  /* A tab left open through dusk changes scene by itself. */
+  const clock = time ? 0 : window.setInterval(() => {
+    const now = pickScene();
+    if (now !== scene) { scene = now; C = getPalette(scene); paintBgs(); }
+  }, 60000);
 
   let area: Area = areas.town;
   const start = area.start;
@@ -254,6 +260,7 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time: TimeOf
     },
     destroy() {
       alive = false;
+      clearInterval(clock);
       cancelAnimationFrame(raf);
       window.clearTimeout(leaving);
       cv.removeEventListener("pointerdown", onPointerDown);
