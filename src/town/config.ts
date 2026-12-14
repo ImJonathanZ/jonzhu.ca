@@ -8,6 +8,11 @@ export const townConfig = {
    * Without editing this file you can also add ?time=sunset to the address.
    */
   scene: "auto" as "auto" | "sunrise" | "day" | "sunset" | "night",
+  /**
+   * Which season to show: "auto" is winter from December through February, and the regular
+   * art otherwise. Set "winter" or "regular" to force one, or add ?season=winter to the address.
+   */
+  season: "auto" as "auto" | "winter" | "regular",
   /** Move the scenery: swaying trees, water, steam, the dog, the duck and so on. */
   animateScenery: true,
   /** Play a building's animation while the mouse is over it, or while you stand at its door. */

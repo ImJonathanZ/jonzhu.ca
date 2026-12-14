@@ -1,7 +1,7 @@
-import { getPalette, pickScene, type TimeOfDay } from "./palette";
+import { getPalette, pickScene, pickSeason, type TimeOfDay } from "./palette";
 import { townConfig } from "./config";
 import { drawAmbient, drawAmbientFront } from "./ambient";
-import { drawStatic, drawFront, drawLights, drawMe, loadArt, FRAMES, type Art, type Facing } from "./draw";
+import { drawStatic, drawFront, drawLights, drawSnowfall, drawMe, loadArt, FRAMES, type Art, type Facing } from "./draw";
 import {
   T, S, W, H, areas, arrival, byId, hrefFor, prettyName,
   type Area, type Building, type BuildingId, type Exit, type Landmark, type Tile
@@ -39,7 +39,8 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time?: TimeO
   ctx.setTransform(S, 0, 0, S, 0, 0);
   ctx.imageSmoothingEnabled = false;
   let scene = time ?? pickScene();
-  let C = getPalette(scene);
+  const season = pickSeason();
+  let C = getPalette(scene, season);
   const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
   const live = townConfig.animateScenery && !reduce;
@@ -69,11 +70,11 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time?: TimeO
     }
   };
   paintBgs();
-  loadArt().then((a) => { if (alive) { art = a; paintBgs(); } }).catch(() => {});
+  loadArt(season === "winter").then((a) => { if (alive) { art = a; paintBgs(); } }).catch(() => {});
   /* A tab left open through dusk changes scene by itself. */
   const clock = time ? 0 : window.setInterval(() => {
     const now = pickScene();
-    if (now !== scene) { scene = now; C = getPalette(scene); paintBgs(); }
+    if (now !== scene) { scene = now; C = getPalette(scene, season); paintBgs(); }
   }, 60000);
 
   let area: Area = areas.town;
@@ -197,6 +198,7 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time?: TimeO
     const fg = fronts.get(area);
     if (fg) ctx.drawImage(fg, 0, 0, W * T, H * T);
     if (live) drawAmbientFront(ctx, C, art, area, now);
+    if (C.winter && !reduce) drawSnowfall(ctx, now);
     const fade = 1 - (now - fadeAt) / 420;
     if (fade > 0) { ctx.fillStyle = `rgba(13,16,32,${fade.toFixed(2)})`; ctx.fillRect(0, 0, W * T, H * T); }
     raf = requestAnimationFrame(frame);
