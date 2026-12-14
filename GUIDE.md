@@ -78,7 +78,7 @@ How a page comes together, using About as the example:
 The home page town is plain TypeScript, not React, so it can draw fast:
 
 * `src/town/map.ts`: the areas of the map. Each area is a grid (30 by 18 tiles of 16 pixels) with its own buildings, landmarks, trees, lamps, signs and flowers. `town` has the four buildings; walk off its right edge along the main road and you reach `park`, the rec field with the gym, the dumpling place and the volleyball court (drawn in code in `src/town/court.ts`). The file also says where each thing sits, which tiles you can walk on, and pathfinding. Each building also has its colour, its picture and the line Jonathan says at its door. The canvas is drawn at twice that size (`S = 2`) so the pixel art keeps every pixel.
-* `src/town/sprites/`: the pixel art PNGs: grass and path textures, the four buildings, the gym, the dumpling place, the furniture round the volleyball court, the CN Tower, trees, lamps, the sign, and `me.png`, Jonathan's walk cycle (4 rows: down, left, right, up; 4 frames each).
+* `src/town/sprites/`: the pixel art PNGs: grass and path textures, the four buildings, the scenery round them (the outdoor class, hot dog cart, pond, fountain and so on), the gym, the dumpling place, the furniture round the volleyball court, the CN Tower, trees, lamps, the sign, and `me.png`, Jonathan's walk cycle (4 rows: down, left, right, up; 4 frames each).
 * `src/town/draw.ts`: draws the grass, paths, buildings, stars, Jonathan and the music notes from his headphones.
 * `src/town/fx.ts`: each building's hover animation: floating books, live screens, radio signal and music notes.
 * `src/town/config.ts`: switches you can flip by hand. Set `loopAnimations` to `true` to play every building's animation all the time, or `animateOnHover` to `false` to turn the hover animations off.
@@ -164,7 +164,7 @@ Try these in order. Each one teaches a new piece.
 3. **Edit a project.** Change a project's `keeper` line in `src/data/projects.ts`, then click that project in the Workshop. (Data driven content)
 4. **Add a fake project.** Copy a project object, give it a new `id` and title, and see it appear on the shelf. Delete it after. (Lists and `map`)
 5. **Recolour a building.** Change the `wall2` colour of a building in `src/town/map.ts`. Notice the nav tab changes colour too, because `Layout.tsx` reads the same value. (Sharing data between files)
-6. **Move a tree.** Change a pair of numbers in the `trees` of an area in `src/town/map.ts`, then run `npm test`. (Canvas grid and tests)
+6. **Move a tree.** Change a pair of numbers in the `trees` of an area in `src/town/map.ts` (other scenery is in `decor`, just below it), then run `npm test`. (Canvas grid and tests)
 7. **Ship one for real.** Make a small real improvement on a branch and take it all the way through a pull request and squash merge. (Git workflow)
 8. **Bigger challenge.** Add a `day` palette in `src/town/palette.ts` and pick it based on the visitor's local time. The comment at the top of that file explains the plan.
 

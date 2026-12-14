@@ -19,21 +19,30 @@ describe("town map", () => {
   });
 
   it("finds a shortest path made of single steps", () => {
-    const path = town.findPath(town.start, [24, 7])!;
+    const path = town.findPath(town.start, [25, 7])!;
     let [x, y] = town.start;
     for (const [nx, ny] of path) {
       expect(Math.abs(nx - x) + Math.abs(ny - y)).toBe(1);
       expect(town.walkable(nx, ny)).toBe(true);
       [x, y] = [nx, ny];
     }
-    /* 10 across the main road, then 2 up to the Workshop door */
-    expect(path).toHaveLength(12);
+    /* 11 across the main road, then 2 up to the Workshop door */
+    expect(path).toHaveLength(13);
   });
 
   it("returns an empty path when already there and null for solid tiles", () => {
     expect(town.findPath(town.start, town.start)).toEqual([]);
     expect(town.findPath(town.start, town.signs[0].at)).toBeNull();
     expect(town.findPath(town.start, [0, 0])).toBeNull();
+  });
+
+  it("keeps the scenery solid and clear of the roads", () => {
+    for (const d of town.decor!) {
+      for (let y = d.y; y < d.y + d.h; y++) for (let x = d.x; x < d.x + d.w; x++) {
+        expect(town.walkable(x, y), d.art).toBe(false);
+        expect(y === 8 || y === 9 || x === 14 || x === 15, d.art).toBe(false);
+      }
+    }
   });
 
   it("counts a roof in the hedge row as part of its building, but not the road above a house", () => {
