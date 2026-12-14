@@ -6,6 +6,16 @@ import postArt from "./sprites/post.png";
 import musicArt from "./sprites/music.png";
 import gymArt from "./sprites/gym.png";
 import foodArt from "./sprites/food.png";
+import classArt from "./sprites/class.png";
+import hotdogArt from "./sprites/hotdog.png";
+import pondArt from "./sprites/pond.png";
+import fountainArt from "./sprites/fountain.png";
+import picnicArt from "./sprites/picnic.png";
+import dogArt from "./sprites/dog.png";
+import bikeArt from "./sprites/bike.png";
+import mapleArt from "./sprites/maple.png";
+import cherryArt from "./sprites/cherry.png";
+import pineArt from "./sprites/pine.png";
 import towerArt from "./sprites/cntower.png";
 
 /* The town grid: 30 x 18 tiles of 16 px. The canvas is drawn at S times that
@@ -40,17 +50,17 @@ export interface Building {
 }
 
 export const buildings: Building[] = [
-  { id: "library", name: "LIBRARY", x: 3, y: 3, w: 5, h: 5, door: [5, 7], page: "library", wall2: "#6d453b", art: libraryArt,
-    fx: { kind: "books", at: [60, 128] },
+  { id: "library", name: "LIBRARY", x: 2, y: 3, w: 7, h: 5, door: [5, 7], page: "library", wall2: "#6d453b", art: libraryArt,
+    fx: { kind: "books", at: [104, 130] },
     say: "The Library. Waterloo and OTU banners with their crests out front, and every job and degree is a book on the shelf. Press Enter to go in." },
-  { id: "workshop", name: "WORKSHOP", x: 21, y: 3, w: 5, h: 5, door: [24, 7], page: "workshop", wall2: "#594666", art: workshopArt,
-    fx: { kind: "screens", screens: [[30, 118, 15, 10], [47, 118, 16, 10], [18, 131, 11, 7]] },
+  { id: "workshop", name: "WORKSHOP", x: 20, y: 3, w: 7, h: 5, door: [25, 7], page: "workshop", wall2: "#594666", art: workshopArt,
+    fx: { kind: "screens", screens: [[73, 137, 18, 11], [94, 137, 18, 11], [61, 151, 11, 8]] },
     say: "The Workshop. Monitors, a PC, a laptop and a PS5. Projects are on the desk: research, full stack apps, a Discord bot and two games. Press Enter to browse." },
-  { id: "post", name: "POST OFFICE", x: 3, y: 11, w: 5, h: 5, door: [5, 15], page: "resume", wall2: "#89403d", art: postArt,
-    fx: { kind: "signal", at: [50, 3] }, plateDrop: 40,
+  { id: "post", name: "POST OFFICE", x: 2, y: 11, w: 7, h: 5, door: [5, 15], page: "resume", wall2: "#89403d", art: postArt,
+    fx: { kind: "signal", at: [107, 4] }, plateDrop: 34,
     say: "The Post Office and radio station, broadcasting on all frequencies. Grab my resume, or send me a message (email works too). Press Enter to go in." },
-  { id: "music", name: "MUSIC HALL", x: 22, y: 11, w: 5, h: 5, door: [24, 15], page: "music", wall2: "#3f5a3c", art: musicArt,
-    fx: { kind: "notes", at: [56, 112] },
+  { id: "music", name: "MUSIC HALL", x: 21, y: 11, w: 7, h: 5, door: [24, 15], page: "music", wall2: "#3f5a3c", art: musicArt,
+    fx: { kind: "notes", at: [103, 135] },
     say: "The Music Hall, with a little stage out front. What I listen to, what I play, and what I do when I'm not at a keyboard. Press Enter to go in." }
 ];
 
@@ -66,6 +76,9 @@ export interface Landmark {
   plate?: [number, number];
 }
 
+/** Scenery standing on a block of solid tiles, centred on it. */
+export interface Decor { art: string; x: number; y: number; w: number; h: number }
+
 /** A signpost. One with `to` points the way to another area: tapping it walks you there. */
 export interface Sign { at: Tile; say: string; to?: AreaId }
 
@@ -79,6 +92,7 @@ interface AreaDef {
   buildings: Building[];
   landmarks: Landmark[];
   trees: Tile[];
+  decor?: Decor[];
   lamps: Tile[];
   flowers: Tile[];
   signs: Sign[];
@@ -102,12 +116,24 @@ const town: AreaDef = {
   id: "town",
   buildings,
   landmarks: [],
-  trees: [[1, 4], [1, 7], [10, 4], [12, 6], [18, 4], [19, 6], [28, 4], [1, 12], [1, 16], [10, 12], [19, 13], [28, 17], [12, 17]],
-  lamps: [[13, 7], [16, 10], [9, 7], [20, 7]],
+  trees: [[1, 4], [28, 7], [1, 16], [12, 17]],
+  decor: [
+    { art: classArt, x: 9, y: 4, w: 4, h: 3 },
+    { art: hotdogArt, x: 17, y: 4, w: 3, h: 3 },
+    { art: pondArt, x: 9, y: 11, w: 4, h: 2 },
+    { art: fountainArt, x: 17, y: 11, w: 3, h: 3 },
+    { art: picnicArt, x: 10, y: 14, w: 3, h: 2 },
+    { art: dogArt, x: 18, y: 15, w: 2, h: 1 },
+    { art: bikeArt, x: 9, y: 7, w: 2, h: 1 },
+    { art: cherryArt, x: 28, y: 3, w: 1, h: 2 },
+    { art: mapleArt, x: 1, y: 11, w: 1, h: 2 },
+    { art: pineArt, x: 28, y: 15, w: 1, h: 2 }
+  ],
+  lamps: [[13, 7], [16, 10]],
   flowers: [[11, 5], [17, 5], [2, 9], [11, 14], [18, 11], [20, 15], [2, 14], [29, 13]],
   signs: [
     { at: [16, 6], say: "The sign says: jonzhu.ca, population 1. Open to visitors, recruiters especially." },
-    { at: [28, 7], say: "The sign points east: Rec field. Gym, volleyball court and food.", to: "park" }
+    { at: [29, 7], say: "The sign points east: Rec field. Gym, volleyball court and food.", to: "park" }
   ],
   plaza: [13, 7],
   paths(road) {
@@ -182,6 +208,9 @@ function makeArea(def: AreaDef): Area {
   }
   for (const m of def.landmarks) {
     for (let yy = m.y; yy < m.y + m.h; yy++) for (let xx = m.x; xx < m.x + m.w; xx++) set(xx, yy, "mark", true);
+  }
+  for (const d of def.decor ?? []) {
+    for (let yy = d.y; yy < d.y + d.h; yy++) for (let xx = d.x; xx < d.x + d.w; xx++) set(xx, yy, "tree", true);
   }
   for (const [x, y] of def.trees) set(x, y, "tree", true);
   for (const [x, y] of def.lamps) set(x, y, "lamp", true);

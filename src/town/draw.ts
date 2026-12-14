@@ -38,7 +38,8 @@ export type Art = Map<string, HTMLImageElement>;
 
 export function loadArt(): Promise<Art> {
   const marks = Object.values(areas).flatMap((a) => a.landmarks.flatMap((m) => (m.art ? [m.art] : [])));
-  const urls = [...buildings.map((b) => b.art), ...marks, ...courtArt, tower.art, meSheet, treeArt, lampArt, signArt, grassArt, pathArt, ...Object.values(dayArt)];
+  const decor = Object.values(areas).flatMap((a) => (a.decor ?? []).map((d) => d.art));
+  const urls = [...decor, ...buildings.map((b) => b.art), ...marks, ...courtArt, tower.art, meSheet, treeArt, lampArt, signArt, grassArt, pathArt, ...Object.values(dayArt)];
   return Promise.all(urls.map((u) => new Promise<[string, HTMLImageElement]>((ok, fail) => {
     const img = new Image();
     img.onload = () => ok([u, img]);
@@ -146,6 +147,10 @@ export function drawStatic(g: Ctx, C: Palette, art: Art, area: Area) {
       if (img) stand(g, img, cx, base + 1);
       else placeholder(r, b, C);
     }]);
+  }
+  for (const d of area.decor ?? []) {
+    const img = art.get(d.art), base = (d.y + d.h) * T;
+    if (img) things.push([base, () => stand(g, img, (d.x + d.w / 2) * T, base)]);
   }
   const tree = art.get(treeArt), lamp = pick(lampArt), post = art.get(signArt);
   for (const [tx, ty] of area.trees) things.push([ty * T + T, () => {
