@@ -148,26 +148,6 @@ export function pickSeason(now: Date = new Date()): Season {
   return [11, 0, 1].includes(now.getMonth()) ? "winter" : "regular";
 }
 
-/** What the visitor picked with the Time Stone (the hidden menu); "auto" leaves it to the date and clock. */
-export interface Look { time: TimeOfDay | "auto"; season: Season | "auto" }
-
-const LOOK_KEY = "town-look";
-
-/** The pick is kept for this visit only, so it survives walking into a building and back. */
-export function readLook(): Look {
-  const look: Look = { time: "auto", season: "auto" };
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(LOOK_KEY) ?? "{}");
-    if (scenes.includes(saved.time)) look.time = saved.time;
-    if (saved.season === "winter" || saved.season === "regular") look.season = saved.season;
-  } catch { /* storage blocked, or nonsense in it */ }
-  return look;
-}
-
-export function saveLook(look: Look) {
-  try { sessionStorage.setItem(LOOK_KEY, JSON.stringify(look)); } catch { /* storage blocked */ }
-}
-
 /**
  * Which scene a given moment gets. Sunrise and sunset times are worked out for the date
  * (for Toronto's latitude, on the visitor's own clock), so a winter evening goes dark early
