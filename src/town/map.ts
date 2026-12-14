@@ -57,10 +57,10 @@ export const buildings: Building[] = [
     fx: { kind: "screens", screens: [[73, 137, 18, 11], [94, 137, 18, 11], [61, 151, 11, 8]] },
     say: "The Workshop. Monitors, a PC, a laptop and a PS5. Projects are on the desk: research, full stack apps, a Discord bot and two games. Press Enter to browse." },
   { id: "post", name: "POST OFFICE", x: 2, y: 11, w: 7, h: 5, door: [5, 15], page: "resume", wall2: "#89403d", art: postArt,
-    fx: { kind: "signal", at: [107, 4] }, plateTop: 177,
+    fx: { kind: "signal", at: [107, 4] }, plateTop: 170,
     say: "The Post Office and radio station, broadcasting on all frequencies. Grab my resume, or send me a message (email works too). Press Enter to go in." },
   { id: "music", name: "MUSIC HALL", x: 21, y: 11, w: 7, h: 5, door: [24, 15], page: "music", wall2: "#3f5a3c", art: musicArt,
-    fx: { kind: "notes", at: [103, 135] }, plateTop: 177,
+    fx: { kind: "notes", at: [103, 135] }, plateTop: 170,
     say: "The Music Hall, with a little stage out front. What I listen to, what I play, and what I do when I'm not at a keyboard. Press Enter to go in." }
 ];
 
