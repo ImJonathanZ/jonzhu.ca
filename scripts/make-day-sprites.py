@@ -90,8 +90,8 @@ def bulb(px, cx, cy):
                 px[x, y] = (int(r * 0.72), int(g * 0.62), b, a)
 
 
-for name in sorted(set(WINDOWS) | set(LANTERNS)):
-    img = Image.open(SPRITES / f"{name}.png").convert("RGBA")
+for name, season in [(n, s) for n in sorted(set(WINDOWS) | set(LANTERNS)) for s in ("", "-winter")]:
+    img = Image.open(SPRITES / f"{name}{season}.png").convert("RGBA")
     px = img.load()
     for box in WINDOWS.get(name, []):
         repaint(px, img.size, box, WINDOW)
@@ -103,5 +103,5 @@ for name in sorted(set(WINDOWS) | set(LANTERNS)):
         paper(px, box)
     for centre in BULBS.get(name, []):
         bulb(px, *centre)
-    img.save(SPRITES / f"{name}-day.png", optimize=True)
-    print(f"{name}-day.png")
+    img.save(SPRITES / f"{name}{season}-day.png", optimize=True)
+    print(f"{name}{season}-day.png")

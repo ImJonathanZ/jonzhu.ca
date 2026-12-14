@@ -57,7 +57,7 @@ function tools(g: Ctx) {
 }
 
 /** The flat part: the path to the gate, the grass surround, the clay and its lines. */
-export function drawCourtGround(g: Ctx, grass: HTMLImageElement | undefined, dirt: HTMLImageElement | undefined) {
+export function drawCourtGround(g: Ctx, grass: HTMLImageElement | undefined, dirt: HTMLImageElement | undefined, winter = false) {
   const { px } = tools(g);
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
@@ -67,9 +67,9 @@ export function drawCourtGround(g: Ctx, grass: HTMLImageElement | undefined, dir
   /* a darker patch inside the fence, with the same ragged edge as the town's paths */
   const x = GROUND.x0, y = 348, w = GROUND.x1 - GROUND.x0, h = 214;
   px("rgba(0,0,0,.30)", x + 4, y + 6, w, h);
-  px("#4f5a3a", x, y, w, h);
+  px(winter ? "#c6d5ec" : "#4f5a3a", x, y, w, h);
   for (let i = 0; i < (w * h) / 40; i++) {
-    px(i % 2 ? "#454f33" : "#5b6743", x + Math.floor(rnd(3 + i) * (w / 2 - 1)) * 2, y + Math.floor(rnd(10002 + i) * (h / 2 - 1)) * 2, rnd(i) > 0.8 ? 4 : 2, 2);
+    px(winter ? (i % 2 ? "#b6c7e2" : "#dbe7f7") : i % 2 ? "#454f33" : "#5b6743", x + Math.floor(rnd(3 + i) * (w / 2 - 1)) * 2, y + Math.floor(rnd(10002 + i) * (h / 2 - 1)) * 2, rnd(i) > 0.8 ? 4 : 2, 2);
   }
   for (let a = 0; a < w; a += 2) for (const [ey, d] of [[y, 1], [y + h, -1]]) {
     const n = 2 * Math.floor(rnd(3 + a * 3 + d) * 4);
@@ -84,13 +84,13 @@ export function drawCourtGround(g: Ctx, grass: HTMLImageElement | undefined, dir
   const strip = (xa: number, xb: number, a: number, b: number, c: string) => {
     for (let yy = a; yy < b; yy += 2) px(c, skew(xa, yy), yy, xb - xa, 2);
   };
-  strip(CX - HALF - 36, CX + HALF + 36, Y0 - 8, Y1 + 8, "#8a4f3a");
-  const specks = ["#9a5c43", "#774231", "#a96a4c"];
+  strip(CX - HALF - 36, CX + HALF + 36, Y0 - 8, Y1 + 8, winter ? "#e9f1fc" : "#8a4f3a");
+  const specks = winter ? ["#ffffff", "#d3e0f4", "#f6faff"] : ["#9a5c43", "#774231", "#a96a4c"];
   for (let i = 0; i < 2600; i++) {
     const yy = Y0 - 8 + Math.floor((rnd(i + 5) * (Y1 - Y0 + 14)) / 2) * 2;
     px(specks[i % 3], skew(CX - HALF - 36 + Math.floor(rnd(i + 77) * (HALF + 34)) * 2, yy), yy, rnd(i) > 0.8 ? 4 : 2, 2);
   }
-  const line = "#e6dcc0";
+  const line = winter ? "#c3d3ec" : "#e6dcc0"; /* only a faint trace through the snow */
   strip(CX - HALF, CX + HALF, Y0, Y0 + 4, line);
   strip(CX - HALF, CX + HALF, Y1 - 4, Y1, line);
   /* the ends, the attack lines and the centre line under the net */
@@ -103,7 +103,7 @@ export function drawCourtGround(g: Ctx, grass: HTMLImageElement | undefined, dir
  * can only ever be behind them (the whole fenced ground is solid). `dim` is moonlight
  * on the furniture.
  */
-export function drawCourtFront(g: Ctx, art: Map<string, HTMLImageElement>, dim: string | null, live: boolean) {
+export function drawCourtFront(g: Ctx, art: Map<string, HTMLImageElement>, dim: string | null, live: boolean, winter = false) {
   const { px, bar, shadow } = tools(g);
   const things: [number, () => void][] = [];
 
@@ -140,6 +140,10 @@ export function drawCourtFront(g: Ctx, art: Map<string, HTMLImageElement>, dim: 
   };
   things.push([far, () => netPost(fx, far)]);
   things.push([near - 1, () => {
+    if (winter) {
+      /* the net is down for the season: a snowman has the court instead */
+      return;
+    }
     g.fillStyle = "rgba(10,12,24,.25)"; g.beginPath();
     g.moveTo(fx, far); g.lineTo(fx + 20, far); g.lineTo(nx + 20, near); g.lineTo(nx, near); g.fill();
     face(fx, far, nx, near, "rgba(16,18,36,.35)", H, H - D);
@@ -154,8 +158,9 @@ export function drawCourtFront(g: Ctx, art: Map<string, HTMLImageElement>, dim: 
     for (const [ax, ay] of [[fx, far], [nx, near]]) for (let i = 0; i < 5; i++) px(i % 2 ? "#efe6c8" : "#b8433a", ax, ay - H - 28 + i * 6, 4, 6);
   }]);
   things.push([near, () => netPost(nx, near)]);
+  if (winter) things.push([502, () => snowman(px, shadow, 590, 502)]);
 
-  for (const [url, cx, base] of PROPS) if (!live || (url !== ballArt && url !== bannerArt)) things.push([base, () => {
+  for (const [url, cx, base] of PROPS) if (!(winter && url === ballArt) && (!live || (url !== ballArt && url !== bannerArt))) things.push([base, () => {
     const img = art.get(url);
     if (!img) return;
     shadow(cx, base, img.width);
@@ -173,7 +178,7 @@ export function drawCourtFront(g: Ctx, art: Map<string, HTMLImageElement>, dim: 
  * The ball bouncing on the clay and the banner fluttering, drawn every frame over the
  * front layer. In canvas pixels, like the rest of the court.
  */
-export function drawCourtMoving(g: Ctx, art: Map<string, HTMLImageElement>, shade: (img: HTMLImageElement) => CanvasImageSource, now: number) {
+export function drawCourtMoving(g: Ctx, art: Map<string, HTMLImageElement>, shade: (img: HTMLImageElement) => CanvasImageSource, now: number, winter = false) {
   const { shadow } = tools(g);
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
@@ -193,7 +198,7 @@ export function drawCourtMoving(g: Ctx, art: Map<string, HTMLImageElement>, shad
     g.drawImage(pic, 0, top, left, bottom - top, x, y + top, left, bottom - top);
     g.drawImage(pic, 0, bottom, w, h - bottom, x, y + bottom, w, h - bottom);
   }
-  const ball = art.get(BALL[0]);
+  const ball = winter ? undefined : art.get(BALL[0]);
   if (ball) {
     const [, cx, base] = BALL, t = (now / 1100) % 1;
     const up = Math.round(4 * t * (1 - t) * 34) * 1, squash = t < 0.08 || t > 0.92 ? 3 : 0;
@@ -201,6 +206,28 @@ export function drawCourtMoving(g: Ctx, art: Map<string, HTMLImageElement>, shad
     g.drawImage(shade(ball), Math.round(cx - ball.width / 2 - squash / 2), base - ball.height - up + squash, ball.width + squash, ball.height - squash);
   }
   g.restore();
+}
+
+type Px = (c: string, x: number, y: number, w: number, h: number) => void;
+
+/** A snowman with a volleyball scarf, drawn in 2px blocks. */
+function snowman(px: Px, shadow: (cx: number, base: number, w: number) => void, cx: number, base: number) {
+  shadow(cx, base, 56);
+  const ball = (cy: number, r: number) => {
+    for (let y = -r; y < r; y += 2) {
+      const half = even(Math.sqrt(r * r - (y + 1) * (y + 1)));
+      px("#0d1020", cx - half - 2, cy + y, half * 2 + 4, 2);
+      px(y > r * 0.45 ? "#b8cce8" : "#f4f8ff", cx - half, cy + y, half * 2, 2);
+      px("#d3e0f4", cx + half - 4, cy + y, 4, 2);
+    }
+  };
+  ball(base - 20, 22); ball(base - 50, 16); ball(base - 74, 12);
+  px("#2f3a78", cx - 14, base - 66, 28, 6); px("#f2c14e", cx - 14, base - 64, 28, 2); px("#2f3a78", cx + 6, base - 60, 8, 16);
+  px("#0d1020", cx - 6, base - 78, 4, 4); px("#0d1020", cx + 4, base - 78, 4, 4); px("#e8892f", cx - 1, base - 73, 12, 4);
+  px("#0d1020", cx - 1, base - 52, 4, 4); px("#0d1020", cx - 1, base - 42, 4, 4);
+  px("#5c3820", cx - 32, base - 58, 18, 4); px("#5c3820", cx - 32, base - 66, 4, 8);
+  px("#5c3820", cx + 14, base - 58, 18, 4); px("#5c3820", cx + 28, base - 66, 4, 8);
+  px("#b8433a", cx - 12, base - 90, 24, 6); px("#b8433a", cx - 8, base - 96, 16, 6); px("#f4f8ff", cx - 3, base - 102, 6, 6);
 }
 
 /** A copy of a picture with a colour multiplied over it, keeping its own outline. */
