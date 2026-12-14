@@ -10,6 +10,8 @@ export interface Palette {
   grass: string; grass2: string; grass3: string;
   path: string; path2: string; edge: string;
   hedge: string; hedge2: string;
+  /** the skyline behind the hedge: two building shades, a lit roof edge and cool window light */
+  city: string; city2: string; cityEdge: string; cityCool: string;
   tree: string; tree2: string; treeLight: string; trunk: string;
   ink: string; gold: string; deep: string;
   /** rgba prefix for warm light, e.g. "rgba(217,166,92," */
@@ -24,6 +26,7 @@ const night: Palette = {
   grass: "#1f2a24", grass2: "#25332b", grass3: "#2b3b31",
   path: "#4a4236", path2: "#544a3c", edge: "#3a3329",
   hedge: "#18241d", hedge2: "#22332a",
+  city: "#1c2143", city2: "#21274e", cityEdge: "#353e78", cityCool: "#9fb4ff",
   tree: "#1d3a2b", tree2: "#28503a", treeLight: "#336348", trunk: "#4a3526",
   ink: "#e9e4d4", gold: "#d9a65c", deep: "#0d1020",
   glow: "rgba(217,166,92,",
