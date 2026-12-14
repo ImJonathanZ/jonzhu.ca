@@ -140,21 +140,21 @@ export function drawCourtFront(g: Ctx, art: Map<string, HTMLImageElement>, dim: 
   };
   things.push([far, () => netPost(fx, far)]);
   things.push([near - 1, () => {
-    if (winter) {
-      /* the net is down for the season: a snowman has the court instead */
-      return;
-    }
     g.fillStyle = "rgba(10,12,24,.25)"; g.beginPath();
     g.moveTo(fx, far); g.lineTo(fx + 20, far); g.lineTo(nx + 20, near); g.lineTo(nx, near); g.fill();
     face(fx, far, nx, near, "rgba(16,18,36,.35)", H, H - D);
+    /* cream strings would vanish against the snow, so in winter they are dark */
+    const mesh = winter ? "rgba(52,58,96,.6)" : "rgba(235,228,212,.55)";
     const strings = 24;
     for (let i = 1; i < strings; i++) {
       const x = even(fx + ((nx - fx) * i) / strings), y = far + ((near - far) * i) / strings;
-      px("rgba(235,228,212,.55)", x, y - H, 2, D);
+      px(mesh, x, y - H, 2, D);
     }
-    for (let h = H - 10; h > H - D; h -= 10) bar(fx, far - h, nx, near - h, 2, "rgba(235,228,212,.55)");
+    for (let h = H - 10; h > H - D; h -= 10) bar(fx, far - h, nx, near - h, 2, mesh);
     bar(fx - 2, far - H - 2, nx - 2, near - H - 2, 8, "#0d1020"); bar(fx, far - H, nx, near - H, 6, "#efe6c8");
     bar(fx, far - H + D, nx, near - H + D, 4, "#c9bd9a");
+    /* a little snow settled along the top of the net */
+    if (winter) bar(fx, far - H - 6, nx, near - H - 6, 6, "#f4f8ff");
     for (const [ax, ay] of [[fx, far], [nx, near]]) for (let i = 0; i < 5; i++) px(i % 2 ? "#efe6c8" : "#b8433a", ax, ay - H - 28 + i * 6, 4, 6);
   }]);
   things.push([near, () => netPost(nx, near)]);
