@@ -4,7 +4,7 @@ import { drawAmbient, drawAmbientFront } from "./ambient";
 import { drawStatic, drawFront, drawLights, drawMe, loadArt, FRAMES, type Art, type Facing } from "./draw";
 import {
   T, S, W, H, areas, arrival, byId, hrefFor, prettyName,
-  type Area, type Building, type BuildingId, type Exit, type Tile
+  type Area, type Building, type BuildingId, type Exit, type Landmark, type Tile
 } from "./map";
 
 export interface TownHooks {
@@ -85,6 +85,7 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time?: TimeO
   let autoExit: Exit | null = null;
   let path: Tile[] = [];
   let autoEnter: Building | null = null;
+  let autoLook: Landmark | null = null;
   let here: Building | null = null;
   let hover: Building | null = null;
   let held: Tile | null = null;
@@ -105,7 +106,7 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time?: TimeO
   function travel(exit: Exit, now: number) {
     const [ax, ay] = arrival(exit, me.y);
     area = areas[exit.to];
-    here = null; hover = null; autoExit = null; path = [];
+    here = null; hover = null; autoExit = null; autoLook = null; path = [];
     me.px = ax + (exit.side === "r" ? -1 : 1); me.py = ay; me.x = ax; me.y = ay; me.t = now; me.moving = true;
     fadeAt = reduce ? -1e9 : now;
     hooks.talk(exit.say);
@@ -134,6 +135,14 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time?: TimeO
       else if (!path.length) hooks.mark(hover ? hover.id : null);
     }
     if (b && autoEnter === b && !path.length) go(b);
+    if (autoLook && !path.length) look(autoLook);
+  }
+
+  /** Turn to face a landmark and say the line about it. */
+  function look(m: Landmark) {
+    autoLook = null;
+    me.dir = me.y < m.y ? "d" : "u";
+    hooks.talk(m.say);
   }
 
   function go(b: Building) {
@@ -153,8 +162,16 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time?: TimeO
     const p = area.findPath([me.x, me.y], b.door);
     if (!p) return;
     if (!p.length) { go(b); return; }
-    path = p; autoEnter = b; held = null;
+    path = p; autoEnter = b; autoLook = null; autoExit = null; held = null;
     hooks.talk(`Walking to the ${prettyName(b)}...`);
+  }
+
+  function walkToLandmark(m: Landmark) {
+    const p = area.findPath([me.x, me.y], m.spot);
+    if (!p) return;
+    path = p; autoEnter = null; autoExit = null; held = null; autoLook = m;
+    if (p.length) hooks.talk(`Walking to the ${m.called}...`);
+    else if (!me.moving) look(m);
   }
 
   function frame(now: number) {
@@ -195,7 +212,8 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time?: TimeO
     const [tx, ty] = tileAt(e);
     const b = area.buildingAt(tx, ty);
     if (b) { if (here === b) go(b); else walkToBuilding(b); return; }
-    if (area.landmarkAt(tx, ty)) { bump(tx, ty); return; }
+    const m = area.landmarkAt(tx, ty);
+    if (m) { walkToLandmark(m); return; }
     const sg = area.signAt(tx, ty);
     if (sg) {
       bump(tx, ty);
@@ -203,21 +221,21 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time?: TimeO
       const way = sg.to ? area.exitNear(tx, ty, sg.to) : null;
       if (way) { headOff(way.exit, way.edge); return; }
       const p0 = area.findPath([me.x, me.y], [tx, ty + 1]);
-      if (p0) { path = p0; autoEnter = null; autoExit = null; }
+      if (p0) { path = p0; autoEnter = null; autoLook = null; autoExit = null; }
       return;
     }
     /* Tapping near the edge of the map, by the road, keeps going into the next area. */
     const way = area.exitNear(tx, ty);
     if (way) { headOff(way.exit, way.edge); return; }
     const p = area.findPath([me.x, me.y], [tx, ty]);
-    if (p) { path = p; autoEnter = null; held = null; autoExit = null; }
+    if (p) { path = p; autoEnter = null; autoLook = null; held = null; autoExit = null; }
   }
 
   /** Walk along the road to the edge of the map, then off it through the exit. */
   function headOff(exit: Exit, edge: Tile) {
     const p = area.findPath([me.x, me.y], edge);
     if (!p) return;
-    path = p; autoEnter = null; held = null; autoExit = exit;
+    path = p; autoEnter = null; autoLook = null; held = null; autoExit = exit;
   }
 
   function onPointerMove(e: PointerEvent) {
@@ -239,7 +257,7 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time?: TimeO
     if (d) {
       if (!mapVisible()) return;
       e.preventDefault();
-      held = d; path = []; autoEnter = null; autoExit = null;
+      held = d; path = []; autoEnter = null; autoLook = null; autoExit = null;
       if (!me.moving) stepTo(d[0], d[1], performance.now());
       return;
     }
@@ -255,7 +273,7 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time?: TimeO
   }
   const onBlur = () => { held = null; };
   /* Coming back with the browser's back button restores the page from cache: forget the trip. */
-  const onPageShow = (e: PageTransitionEvent) => { if (e.persisted) { here = null; path = []; autoEnter = null; } };
+  const onPageShow = (e: PageTransitionEvent) => { if (e.persisted) { here = null; path = []; autoEnter = null; autoLook = null; } };
 
   cv.addEventListener("pointerdown", onPointerDown);
   cv.addEventListener("pointermove", onPointerMove);
