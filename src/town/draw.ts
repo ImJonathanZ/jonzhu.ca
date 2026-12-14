@@ -95,11 +95,6 @@ export function drawStatic(g: Ctx, C: Palette, art: Art, area: Area) {
   const isPath = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && (kind[y][x] === "p" || kind[y][x] === "door");
   const offMap = (x: number) => x < 0 || x >= W;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (isPath(x, y)) r(dirt, x * T, y * T, T, T);
-  if (area.plaza) {
-    const [px, py] = area.plaza;
-    r("rgba(0,0,0,.12)", px * T + 8, py * T + 8, 3 * T, 3 * T);
-    r(dirt, px * T + 9, py * T + 9, 3 * T - 2, 3 * T - 2);
-  }
   for (let y = 3; y < H; y++) for (let x = 0; x < W; x++) {
     if (!isPath(x, y)) continue;
     const sides: [number, number, boolean][] = [[0, -1, true], [0, 1, true], [-1, 0, false], [1, 0, false]];

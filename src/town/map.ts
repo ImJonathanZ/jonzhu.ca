@@ -96,8 +96,6 @@ interface AreaDef {
   lamps: Tile[];
   flowers: Tile[];
   signs: Sign[];
-  /** Where a crossroads plaza sits (top left tile), if there is one */
-  plaza: Tile | null;
   /** The volleyball court is drawn here (see court.ts) */
   court?: boolean;
   /** Lays the paths onto the grid */
@@ -135,7 +133,6 @@ const town: AreaDef = {
     { at: [16, 6], say: "The sign says: jonzhu.ca, population 1. Open to visitors, recruiters especially." },
     { at: [29, 7], say: "The sign points east: Rec field. Gym, volleyball court and food.", to: "park" }
   ],
-  plaza: [13, 7],
   paths(road) {
     for (let x = 0; x < W; x++) { road(x, 8); road(x, 9); }
     for (let y = 3; y < H; y++) { road(14, y); road(15, y); }
@@ -160,7 +157,6 @@ const park: AreaDef = {
   lamps: [[13, 7], [2, 10], [27, 10]],
   flowers: [[3, 3], [29, 11], [1, 15], [28, 3], [13, 4], [15, 6]],
   signs: [{ at: [2, 7], say: "The sign points west: back to town.", to: "town" }],
-  plaza: null,
   court: true,
   paths(road) {
     for (let x = 0; x < W; x++) { road(x, 8); road(x, 9); }

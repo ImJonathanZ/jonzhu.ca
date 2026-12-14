@@ -4,7 +4,7 @@ import { W, areas, arrival, buildings } from "./map";
 const { town, park } = areas;
 
 describe("town map", () => {
-  it("starts on a walkable plaza tile", () => {
+  it("starts on a walkable tile", () => {
     expect(town.walkable(...town.start)).toBe(true);
     expect(park.walkable(...park.start)).toBe(true);
   });
