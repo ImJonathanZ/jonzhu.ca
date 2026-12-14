@@ -57,18 +57,19 @@ export function drawStatic(g: Ctx, C: Palette, art: Art, area: Area) {
   const u = 1 / S;
   const grass = fill(g, art.get(grassArt), C.grass), dirt = fill(g, art.get(pathArt), C.path);
   r(grass, 0, 0, W * T, H * T);
-  /* sky, moon and the CN Tower peeking over the hedge */
-  r(C.sky, 0, 0, W * T, 2 * T);
-  r(C.sky2, 0, 2 * T - 6, W * T, 6);
+  /* sky, moon and the Toronto skyline over a low hedge */
+  r(C.sky, 0, 0, W * T, SKY);
+  r(C.sky2, 0, SKY - 7, W * T, 7);
   /* a crescent moon, one real pixel at a time */
   for (let i = -14; i <= 14; i++) for (let j = -14; j <= 14; j++) {
     const lit = i * i + j * j <= 196, bite = (i - 6) * (i - 6) + (j + 4) * (j + 4) <= 150;
     if (lit && !bite) r(i * i + j * j > 150 ? C.moonShade : C.moon, 360 + i * u, 14 + j * u, u, u);
   }
+  drawSkyline(r, C);
   const cn = art.get(tower.art);
-  if (cn) stand(g, cn, tower.x, 3 * T - 1);
-  /* hedge */
-  for (let x = 0; x < W; x++) { r(C.hedge, x * T, 2 * T, T, T); r(C.hedge2, x * T + 2, 2 * T + 3, 5, 5); r(C.hedge2, x * T + 9, 2 * T + 7, 5, 5); }
+  if (cn) stand(g, cn, tower.x, SKY + 1);
+  /* hedge: only the bottom half of its row, so the sky has room for the whole tower */
+  for (let x = 0; x < W; x++) { r(C.hedge, x * T, SKY, T, 3 * T - SKY); r(C.hedge2, x * T + 2, SKY + 2, 5, 3); r(C.hedge2, x * T + 9, SKY + 4, 5, 3); }
   r("rgba(0,0,0,.25)", 0, 3 * T, W * T, 2);
   /* paths, with a ragged grass edge so they sit in the lawn instead of on it */
   const isPath = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && (kind[y][x] === "p" || kind[y][x] === "door");
@@ -151,12 +152,40 @@ function placeholder(r: (c: string, x: number, y: number, w: number, h: number) 
   r(C.deep, b.x * T + 6, b.y * T + 8, b.w * T - 12, b.h * T - 12);
 }
 
+/** Where the sky ends and the hedge starts, in pixels: halfway down the hedge row. */
+const SKY = 2 * T + 8;
+/** How far the skyline reaches either side of the CN Tower, in pixels */
+const CITY = 86;
+
+/** Office towers and condos either side of the CN Tower, one real pixel of window at a time.
+    Taller near the tower, shorter out to the edges, the same on every visit. */
+function drawSkyline(r: (c: string, x: number, y: number, w: number, h: number) => void, C: Palette) {
+  const u = 1 / S;
+  let x = tower.x - CITY, i = 0;
+  while (x < tower.x + CITY) {
+    const w = 4 + Math.floor(rnd(i + 300) * 6);
+    const near = 1 - Math.min(1, Math.abs(x + w / 2 - tower.x) / CITY);
+    /* kept low right behind the tower, so its own little skyline and the dome stay in front */
+    const h = Math.min(Math.abs(x + w / 2 - tower.x) < 22 ? 8 : 99, Math.round(3 + near * 5 + rnd(i + 400) * (2 + near * 5)));
+    const top = SKY - h;
+    r(i % 2 ? C.city : C.city2, x, top, w, h);
+    r(C.cityEdge, x, top, w, u);
+    /* a few lit windows */
+    for (let wy = top + 2; wy < SKY - 1; wy += 2) for (let wx = x + 1; wx < x + w - 1; wx += 1.5) {
+      const k = rnd(i * 97 + wy * 13 + wx * 7);
+      if (k < 0.16) r(k < 0.05 ? C.cityCool : C.windowLit, snap(wx), wy, u, u);
+    }
+    x += w + (rnd(i + 500) < 0.3 ? 1 : 0);
+    i++;
+  }
+}
+
 export interface Star { x: number; y: number; phase: number }
 
-/* Stars stay out of the CN Tower's way. */
+/* Stars stay out of the CN Tower's way, and above the skyline. */
 export const stars: Star[] = Array.from({ length: 46 }, (_, s) => ({
   x: Math.floor(rnd(s + 50) * W * T), y: 2 + Math.floor(rnd(s + 90) * 24), phase: rnd(s + 3) * 6.28
-})).filter((st) => Math.abs(st.x - tower.x) > 22);
+})).filter((st) => Math.abs(st.x - tower.x) > 26 && (Math.abs(st.x - tower.x) > CITY || st.y < SKY - 26));
 
 export interface FrameState {
   now: number;
