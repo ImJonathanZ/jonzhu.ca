@@ -45,8 +45,8 @@ export interface Building {
   say: string;
   /** The animation that plays on hover (see fx.ts and config.ts) */
   fx: Fx;
-  /** How far down the art the name plate sits, in art pixels (for a mast that sticks up) */
-  plateDrop?: number;
+  /** Top of the name plate, in pixels, if it shouldn't sit just above the art */
+  plateTop?: number;
 }
 
 export const buildings: Building[] = [
@@ -57,10 +57,10 @@ export const buildings: Building[] = [
     fx: { kind: "screens", screens: [[73, 137, 18, 11], [94, 137, 18, 11], [61, 151, 11, 8]] },
     say: "The Workshop. Monitors, a PC, a laptop and a PS5. Projects are on the desk: research, full stack apps, a Discord bot and two games. Press Enter to browse." },
   { id: "post", name: "POST OFFICE", x: 2, y: 11, w: 7, h: 5, door: [5, 15], page: "resume", wall2: "#89403d", art: postArt,
-    fx: { kind: "signal", at: [107, 4] }, plateDrop: 34,
+    fx: { kind: "signal", at: [107, 4] }, plateTop: 170,
     say: "The Post Office and radio station, broadcasting on all frequencies. Grab my resume, or send me a message (email works too). Press Enter to go in." },
   { id: "music", name: "MUSIC HALL", x: 21, y: 11, w: 7, h: 5, door: [24, 15], page: "music", wall2: "#3f5a3c", art: musicArt,
-    fx: { kind: "notes", at: [103, 135] },
+    fx: { kind: "notes", at: [103, 135] }, plateTop: 170,
     say: "The Music Hall, with a little stage out front. What I listen to, what I play, and what I do when I'm not at a keyboard. Press Enter to go in." }
 ];
 
@@ -150,9 +150,9 @@ const park: AreaDef = {
   id: "park",
   buildings: [],
   landmarks: [
-    { id: "food", name: "FOOD", x: 5, y: 3, w: 7, h: 5, art: foodArt, plate: [134, 30], spot: [8, 8], called: "dumpling place",
+    { id: "food", name: "FOOD", x: 5, y: 3, w: 7, h: 5, art: foodArt, plate: [134, 34], spot: [8, 8], called: "dumpling place",
       say: "The dumpling place. Steamers going all day. I love dumplings." },
-    { id: "gym", name: "GYM", x: 17, y: 3, w: 11, h: 5, art: gymArt, plate: [360, 24], spot: [22, 8], called: "gym",
+    { id: "gym", name: "GYM", x: 17, y: 3, w: 11, h: 5, art: gymArt, plate: [360, 32], spot: [22, 8], called: "gym",
       say: "The gym. Squat rack, a barbell and some dumbbells. This is where the weight training happens." },
     { id: "court", name: "VOLLEYBALL", x: 3, y: 10, w: 24, h: 8, plate: [185, 174], spot: [15, 9], called: "volleyball court",
       say: "The volleyball court. I play middle and outside hitter, not setter." }

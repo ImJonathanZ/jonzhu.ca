@@ -331,7 +331,7 @@ export interface FrameState {
   play: (b: Building) => number;
 }
 
-/** Animated parts: twinkling stars, name plates, door arrows and lamps. */
+/** Animated parts: twinkling stars, door arrows and lamps. */
 export function drawLights(ctx: Ctx, C: Palette, { now, reduce, art, area, lit, play }: FrameState) {
   if (C.showStars) for (const st of stars) {
     const a = reduce ? 0.7 : 0.45 + 0.45 * Math.sin(now / 700 + st.phase);
@@ -362,14 +362,6 @@ export function drawLights(ctx: Ctx, C: Palette, { now, reduce, art, area, lit, 
     gr.addColorStop(0, `${C.glow}${f.toFixed(2)})`); gr.addColorStop(1, `${C.glow}0)`);
     ctx.fillStyle = gr; ctx.fillRect(lx - 20, ly - 24, 56, 56);
   });
-  ctx.font = "8px Silkscreen, monospace";
-  for (const m of area.landmarks) {
-    const tw = Math.ceil(ctx.measureText(m.name).width) + 8;
-    const nx = Math.round(m.plate ? m.plate[0] - tw / 2 : m.x * T + (m.w * T - tw) / 2);
-    const ny = m.plate ? m.plate[1] : Math.max(34, Math.round(artTop(m, art)) - 6);
-    ctx.fillStyle = C.deep; ctx.fillRect(nx, ny, tw, 11);
-    ctx.fillStyle = C.ink; ctx.fillText(m.name, nx + 4, ny + 8);
-  }
   for (const b of area.buildings) drawFx(ctx, C, b, art.get(b.art), play(b), now);
   for (const b of area.buildings) {
     const on = lit(b);
@@ -380,18 +372,69 @@ export function drawLights(ctx: Ctx, C: Palette, { now, reduce, art, area, lit, 
       gr.addColorStop(0, `${C.glow}0.35)`); gr.addColorStop(1, `${C.glow}0)`);
       ctx.fillStyle = gr; ctx.fillRect(dx - 30, dy - 30, 60, 60);
     }
-    /* name plate, just above the art */
-    ctx.font = "8px Silkscreen, monospace";
-    const tw = Math.ceil(ctx.measureText(b.name).width) + 8;
-    const nx = Math.round(b.x * T + (b.w * T - tw) / 2), ny = Math.max(34, Math.round(artTop(b, art) + (b.plateDrop ?? 0) / S) - 6);
-    ctx.fillStyle = on ? C.gold : C.deep; ctx.fillRect(nx, ny, tw, 11);
-    ctx.fillStyle = on ? "#14182b" : C.ink; ctx.fillText(b.name, nx + 4, ny + 8);
     if (on) {
       /* bouncing arrow under the door */
       const ax = b.door[0] * T + 5, ay = b.door[1] * T + 18 + (reduce ? 0 : Math.round(Math.sin(now / 160)));
       ctx.fillStyle = C.gold;
       ctx.fillRect(ax + 2, ay, 2, 2); ctx.fillRect(ax + 1, ay + 2, 4, 2); ctx.fillRect(ax, ay + 4, 6, 2);
     }
+  }
+}
+
+const plateCache = new Map<string, HTMLCanvasElement>();
+
+/**
+ * A name plate at one pixel per font pixel. Browsers smooth text even in a pixel font (badly
+ * enough at 8px to mangle an M or a W), so the name is written eight times too big and the middle
+ * of each font pixel is read back.
+ */
+function plateArt(name: string, back: string, ink: string): HTMLCanvasElement {
+  const key = `${name} ${back} ${ink}`, cached = plateCache.get(key);
+  if (cached) return cached;
+  const Z = 8, font = `${8 * Z}px Silkscreen, monospace`;
+  /* don't keep a plate drawn before the font arrived */
+  const ready = document.fonts?.check(font) ?? true;
+  const big = document.createElement("canvas");
+  const b = big.getContext("2d", { willReadFrequently: true })!;
+  b.font = font;
+  const w = Math.ceil(b.measureText(name).width / Z) + 8, h = 11;
+  big.width = w * Z; big.height = h * Z;
+  b.font = font; b.fillText(name, 4 * Z, 8 * Z);
+  const px = b.getImageData(0, 0, big.width, big.height).data;
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const g = c.getContext("2d")!;
+  g.fillStyle = back; g.fillRect(0, 0, w, h);
+  g.fillStyle = ink;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (px[((y * Z + Z / 2) * big.width + x * Z + Z / 2) * 4 + 3] > 127) g.fillRect(x, y, 1, 1);
+  }
+  if (ready) plateCache.set(key, c);
+  return c;
+}
+
+/**
+ * Name plates, drawn on their own canvas at the screen's real resolution, so the lettering
+ * stays sharp however big the map is shown: each font pixel gets a whole number of screen pixels.
+ */
+export function drawPlates(g: Ctx, C: Palette, { art, area, lit }: Pick<FrameState, "art" | "area" | "lit">) {
+  /* screen pixels per town pixel, and per font pixel */
+  const k = g.canvas.width / (W * T), n = Math.max(1, Math.floor(k + 0.7));
+  g.imageSmoothingEnabled = false;
+  /* cx is the middle of the plate and top its top edge, in town pixels; it grows upwards from its foot */
+  const plate = (name: string, cx: number, top: number, back: string, ink: string) => {
+    const img = plateArt(name, back, ink);
+    const w = img.width * n, h = img.height * n;
+    g.drawImage(img, Math.round(cx * k - w / 2), Math.round((top + 11) * k) - h, w, h);
+  };
+  for (const m of area.landmarks) {
+    const top = m.plate ? m.plate[1] : Math.max(34, Math.round(artTop(m, art)) - 6);
+    plate(m.name, m.plate ? m.plate[0] : (m.x + m.w / 2) * T, top, C.deep, C.ink);
+  }
+  for (const b of area.buildings) {
+    const on = lit(b);
+    const top = b.plateTop ?? Math.max(34, Math.round(artTop(b, art)) - 6);
+    plate(b.name, (b.x + b.w / 2) * T, top, on ? C.gold : C.deep, on ? "#14182b" : C.ink);
   }
 }
 
@@ -424,8 +467,14 @@ export function drawMe(ctx: Ctx, C: Palette, art: Art, px: number, py: number, d
   ctx.fillStyle = "rgba(0,0,0,.35)";
   ctx.fillRect(px + 3, feet - 2, 10, 3);
   if (!img) { ctx.fillStyle = "#8d8f99"; ctx.fillRect(px + 4, py - 4, 8, T + 2); return; }
+  const h = img.height / 4 / S;
+  stampMe(ctx, img, px, py, dir, frame);
+  if (!reduce) drawNotes(ctx, C, cx, feet - h, now);
+}
+
+/** Just the sprite, in town pixels. Also used to rub him out of the name plates he walks past. */
+export function stampMe(ctx: Ctx, img: HTMLImageElement, px: number, py: number, dir: Facing, frame: number) {
   const cw = img.width / FRAMES, ch = img.height / 4;
   const w = cw / S, h = ch / S;
-  ctx.drawImage(img, frame * cw, ROWS[dir] * ch, cw, ch, snap(cx - w / 2), snap(feet - h), w, h);
-  if (!reduce) drawNotes(ctx, C, cx, feet - h, now);
+  ctx.drawImage(img, frame * cw, ROWS[dir] * ch, cw, ch, snap(px + T / 2 - w / 2), snap(py + T - 1 - h), w, h);
 }

@@ -17,6 +17,7 @@ interface Props extends TownHooks {
 /** The canvas the town is drawn on. The engine is plain TypeScript; React only mounts it. */
 export const TownCanvas = forwardRef<TownCanvasHandle, Props>(function TownCanvas({ time, ...hooks }, ref) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const plates = useRef<HTMLCanvasElement>(null);
   const town = useRef<TownHandle | null>(null);
   /* Keep the latest callbacks without restarting the engine on every render. */
   const latest = useRef(hooks);
@@ -24,8 +25,8 @@ export const TownCanvas = forwardRef<TownCanvasHandle, Props>(function TownCanva
 
   useEffect(() => {
     const cv = canvas.current;
-    if (!cv?.getContext) return;
-    town.current = createTown(cv, {
+    if (!cv?.getContext || !plates.current) return;
+    town.current = createTown(cv, plates.current, {
       talk: (t) => latest.current.talk(t),
       mark: (id) => latest.current.mark(id),
       navigate: (href) => latest.current.navigate(href)
@@ -39,12 +40,15 @@ export const TownCanvas = forwardRef<TownCanvasHandle, Props>(function TownCanva
   }), []);
 
   return (
-    <canvas
-      id="map"
-      ref={canvas}
-      width={W * T * S}
-      height={H * T * S}
-      aria-label="A pixel town, lit for the visitor's time of day. Buildings: Library (About), Workshop (Projects), Post Office (Resume and contact), Music Hall (Music), with the CN Tower on the skyline. Walk east along the main road to reach a rec field with a gym, a volleyball court and a dumpling place. Use the links below the map to visit them."
-    />
+    <>
+      <canvas
+        id="map"
+        ref={canvas}
+        width={W * T * S}
+        height={H * T * S}
+        aria-label="A pixel town, lit for the visitor's time of day. Buildings: Library (About), Workshop (Projects), Post Office (Resume and contact), Music Hall (Music), with the CN Tower on the skyline. Walk east along the main road to reach a rec field with a gym, a volleyball court and a dumpling place. Use the links below the map to visit them."
+      />
+      <canvas id="plates" ref={plates} aria-hidden="true" />
+    </>
   );
 });

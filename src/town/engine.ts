@@ -1,7 +1,8 @@
 import { getPalette, pickScene, pickSeason, type TimeOfDay } from "./palette";
 import { townConfig } from "./config";
 import { drawAmbient, drawAmbientFront } from "./ambient";
-import { drawStatic, drawFront, drawLights, drawSnowfall, drawMe, loadArt, FRAMES, type Art, type Facing } from "./draw";
+import meSheet from "./sprites/me.png";
+import { drawStatic, drawFront, drawLights, drawSnowfall, drawMe, drawPlates, stampMe, loadArt, FRAMES, type Art, type Facing } from "./draw";
 import {
   T, S, W, H, areas, arrival, byId, hrefFor, prettyName,
   type Area, type Building, type BuildingId, type Exit, type Landmark, type Tile
@@ -33,9 +34,11 @@ const KEYS: Record<string, Tile> = {
 /**
  * Runs the walkable town on a canvas: arrows or WASD to walk, Enter to go inside,
  * or click and tap to walk somewhere. The page's shortcut links work without any of this.
+ * `plates` is a see-through canvas lying over the map, for the name plates.
  */
-export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time?: TimeOfDay): TownHandle {
+export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hooks: TownHooks, time?: TimeOfDay): TownHandle {
   const ctx = cv.getContext("2d")!;
+  const names = plates.getContext("2d")!;
   ctx.setTransform(S, 0, 0, S, 0, 0);
   ctx.imageSmoothingEnabled = false;
   let scene = time ?? pickScene();
@@ -175,6 +178,25 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time?: TimeO
     else if (!me.moving) look(m);
   }
 
+  /** The name plates, at the screen's resolution, keeping him and the court's front in front of them. */
+  function paintPlates(fade: number, fr: number) {
+    const rc = plates.getBoundingClientRect();
+    const w = Math.round(rc.width * devicePixelRatio), h = Math.round(rc.height * devicePixelRatio);
+    if (plates.width !== w || plates.height !== h) { plates.width = w; plates.height = h; }
+    names.setTransform(1, 0, 0, 1, 0, 0);
+    names.clearRect(0, 0, w, h);
+    names.globalAlpha = 1 - Math.max(0, fade);
+    drawPlates(names, C, { art, area, lit: (b) => b === hover || b === here });
+    names.globalAlpha = 1;
+    names.globalCompositeOperation = "destination-out";
+    const sheet = art.get(meSheet);
+    names.setTransform(w / (W * T), 0, 0, h / (H * T), 0, 0);
+    if (sheet) stampMe(names, sheet, me.fx * T, me.fy * T, me.dir, fr);
+    const fg = fronts.get(area);
+    if (fg) names.drawImage(fg, 0, 0, W * T, H * T);
+    names.globalCompositeOperation = "source-over";
+  }
+
   function frame(now: number) {
     const bg = bgs.get(area);
     if (bg) ctx.drawImage(bg, 0, 0, W * T, H * T);
@@ -201,6 +223,7 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time?: TimeO
     if (C.winter && !reduce) drawSnowfall(ctx, now);
     const fade = 1 - (now - fadeAt) / 420;
     if (fade > 0) { ctx.fillStyle = `rgba(13,16,32,${fade.toFixed(2)})`; ctx.fillRect(0, 0, W * T, H * T); }
+    paintPlates(fade, fr);
     raf = requestAnimationFrame(frame);
   }
 
