@@ -2,7 +2,7 @@ import { useCallback, useRef, useState, type CSSProperties, type MouseEvent, typ
 import { Layout } from "../components/Layout";
 import { DialogueBox } from "../components/DialogueBox";
 import { TownCanvas, type TownCanvasHandle } from "../components/TownCanvas";
-import { Sundial } from "../components/Sundial";
+import { TimeStone } from "../components/TimeStone";
 import { projects } from "../data/projects";
 import { hrefOf } from "../data/site";
 import { byId, type BuildingId } from "../town/map";
@@ -31,9 +31,9 @@ export default function Home() {
   const town = useRef<TownCanvasHandle>(null);
 
   /* the hidden menu: null until the dog has been petted three times */
-  const [sundial, setSundial] = useState<Look | null>(null);
-  const secret = useCallback(() => setSundial(town.current?.look() ?? null), []);
-  const pickLook = (look: Look) => { town.current?.setLook(look); setSundial(look); };
+  const [stone, setStone] = useState<Look | null>(null);
+  const secret = useCallback(() => setStone(town.current?.look() ?? null), []);
+  const pickLook = (look: Look) => { town.current?.setLook(look); setStone(look); };
 
   const talk = useCallback((text: string) => setLine(text), []);
   const navigate = useCallback((href: string) => { window.location.href = href; }, []);
@@ -52,6 +52,8 @@ export default function Home() {
           <TownCanvas ref={town} talk={talk} mark={setMarked} navigate={navigate} secret={secret} />
           <h1 className="title-plate">Jonathan Zhu</h1>
           <div className="hint">ARROWS / WASD OR TAP TO WALK</div>
+          {/* inside the map's frame, so it sits on the town and never over the dialogue box */}
+          {stone && <TimeStone look={stone} onPick={pickLook} onClose={() => setStone(null)} />}
         </div>
 
         <DialogueBox who="JONATHAN" text={line} typewriter>
@@ -91,7 +93,6 @@ export default function Home() {
             </a>
           ))}
         </aside>
-        {sundial && <Sundial look={sundial} onPick={pickLook} onClose={() => setSundial(null)} />}
       </div>
     </Layout>
   );

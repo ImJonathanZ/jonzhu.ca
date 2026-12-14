@@ -10,26 +10,42 @@ interface Props {
   onClose(): void;
 }
 
-/** The town's hidden menu: pick the time of day and the season. Changes show at once. */
-export function Sundial({ look, onPick, onClose }: Props) {
+/** The town's hidden menu, a nod to Doctor Strange: pick the time of day and the season. Changes show at once.
+    It sits inside the map's frame, centred on the town, so it never covers the dialogue box. It is not modal
+    (a modal dialog lives in the top layer and can't be placed over the map), so Escape, a click outside and
+    giving focus back are done here. */
+export function TimeStone({ look, onPick, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => dialog.current?.showModal(), []);
+  const before = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const d = dialog.current;
+    if (!d) return;
+    before.current = document.activeElement as HTMLElement | null;
+    d.show();
+    (d.querySelector<HTMLElement>("[aria-pressed=true]") ?? d).focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") d.close(); };
+    const onDown = (e: PointerEvent) => { if (!d.contains(e.target as Node)) d.close(); };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+    };
+  }, []);
+
+  const closed = () => {
+    /* give focus back to where it was, unless the visitor has already moved it elsewhere */
+    const was = before.current, now = document.activeElement;
+    if (was?.isConnected && (now === document.body || dialog.current?.contains(now))) was.focus({ preventScroll: true });
+    onClose();
+  };
 
   return (
-    <dialog
-      ref={dialog}
-      className="box sundial"
-      aria-labelledby="sundial-title"
-      onClose={onClose}
-      /* a click outside the box lands on the dialog itself */
-      onClick={(e) => {
-        const r = e.currentTarget.getBoundingClientRect();
-        const out = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-        if (e.target === e.currentTarget && out) e.currentTarget.close();
-      }}
-    >
+    <dialog ref={dialog} className="box time-stone" aria-labelledby="time-stone-title" tabIndex={-1} onClose={closed}>
       <button type="button" className="close" aria-label="Close" onClick={() => dialog.current?.close()}>✕</button>
-      <h2 id="sundial-title">Town Sundial</h2>
+      <h2 id="time-stone-title">Time Stone</h2>
+      <p>Bend time over the town. Use it wisely, the multiverse is watching.</p>
       <fieldset>
         <legend>TIME OF DAY</legend>
         {times.map((time) => (

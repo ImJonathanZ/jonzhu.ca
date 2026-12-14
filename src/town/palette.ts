@@ -148,7 +148,7 @@ export function pickSeason(now: Date = new Date()): Season {
   return [11, 0, 1].includes(now.getMonth()) ? "winter" : "regular";
 }
 
-/** What the visitor picked on the town sundial (the hidden menu); "auto" leaves it to the date and clock. */
+/** What the visitor picked with the Time Stone (the hidden menu); "auto" leaves it to the date and clock. */
 export interface Look { time: TimeOfDay | "auto"; season: Season | "auto" }
 
 const LOOK_KEY = "town-look";
