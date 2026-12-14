@@ -86,13 +86,6 @@ export interface Decor { art: string; x: number; y: number; w: number; h: number
 /** A signpost. One with `to` points the way to another area: tapping it walks you there. */
 export interface Sign { at: Tile; say: string; to?: AreaId }
 
-/** The dog by its house: somewhere to tap, and where Jonathan stands to pet it. */
-export interface Dog {
-  /** What counts as clicking it, in tiles: a little bigger than the art, for thumbs */
-  x: number; y: number; w: number; h: number;
-  spot: Tile;
-}
-
 /** Walking off the map on this side, along one of these rows, takes you to another area. */
 export interface Exit { side: "l" | "r"; rows: number[]; to: AreaId; say: string }
 
@@ -104,7 +97,6 @@ interface AreaDef {
   landmarks: Landmark[];
   trees: Tile[];
   decor?: Decor[];
-  dog?: Dog;
   lamps: Tile[];
   flowers: Tile[];
   signs: Sign[];
@@ -139,7 +131,6 @@ const town: AreaDef = {
     { art: mapleArt, x: 1, y: 11, w: 1, h: 2 },
     { art: pineArt, x: 28, y: 15, w: 1, h: 2 }
   ],
-  dog: { x: 18, y: 14, w: 3, h: 2, spot: [20, 15] },
   lamps: [[13, 7], [16, 10]],
   flowers: [[11, 5], [17, 5], [2, 9], [11, 14], [18, 11], [20, 15], [2, 14], [29, 13]],
   signs: [
@@ -191,7 +182,6 @@ export interface Area extends AreaDef {
   buildingAtDoor(x: number, y: number): Building | null;
   landmarkAt(x: number, y: number): Landmark | null;
   signAt(x: number, y: number): Sign | null;
-  dogAt(x: number, y: number): Dog | null;
   /** The exit you take by stepping from x, y off the map by dx */
   exitFrom(x: number, y: number, dx: number): Exit | null;
   /** For a tap at x, y near the edge of the map (or on a sign that points somewhere): the exit,
@@ -264,10 +254,6 @@ function makeArea(def: AreaDef): Area {
       /* like a building, a roof that pokes into the hedge row counts */
       const over = (m: Landmark) => y >= m.y || (y === m.y - 1 && !walkable(x, y));
       return def.landmarks.find((m) => x >= m.x && x < m.x + m.w && y < m.y + m.h && over(m)) ?? null;
-    },
-    dogAt(x, y) {
-      const d = def.dog;
-      return d && x >= d.x && x < d.x + d.w && y >= d.y && y < d.y + d.h ? d : null;
     },
     signAt: (x, y) => def.signs.find((sg) => sg.at[0] === x && sg.at[1] === y) ?? null,
     exitFrom(x, y, dx) {

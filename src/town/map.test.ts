@@ -124,16 +124,3 @@ describe("clicking a landmark", () => {
     }
   });
 });
-
-describe("the dog", () => {
-  it("can be walked up to, from a spot right beside it", () => {
-    const dog = town.dog!;
-    const [x, y] = dog.spot;
-    expect(town.findPath(town.start, dog.spot)).not.toBeNull();
-    expect(town.dogAt(x, y)).toBe(dog);
-    expect(town.walkable(x, y)).toBe(true);
-    expect(town.dogAt(x - 1, y)).toBe(dog);
-    expect(town.walkable(x - 1, y)).toBe(false);
-    expect(park.dogAt(x, y)).toBeNull();
-  });
-});
