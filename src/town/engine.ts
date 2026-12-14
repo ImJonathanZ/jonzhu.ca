@@ -15,7 +15,7 @@ export interface TownHooks {
   mark(id: BuildingId | null): void;
   /** Leave the town for a page */
   navigate(href: string): void;
-  /** The dog has been petted enough: open the town sundial */
+  /** The dog has been petted enough: open the Time Stone */
   secret(): void;
 }
 
@@ -24,7 +24,7 @@ export interface TownHandle {
   setHover(id: BuildingId | null): void;
   /** Walk to a building and go in, as if it was clicked on the map */
   visit(id: BuildingId): void;
-  /** The time and season picked on the town sundial */
+  /** The time and season picked with the Time Stone */
   look(): Look;
   /** Change them, without reloading */
   setLook(look: Look): void;
@@ -32,11 +32,11 @@ export interface TownHandle {
 }
 
 const STEP_MS = 130;
-/* One line for each pet; the last one opens the sundial. */
+/* One line for each pet; the last one opens the Time Stone. */
 const PETS = [
   "Who's a good dog? Woof!",
   "Its tail is going. It's digging at something by the doghouse...",
-  "Good find! The dog dug up a little sundial."
+  "Good find! The dog dug up a glowing green stone. Is that... the Time Stone?"
 ];
 const KEYS: Record<string, Tile> = {
   ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
@@ -353,7 +353,7 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
   const mapVisible = () => { const rc = cv.getBoundingClientRect(); return rc.bottom > 60 && rc.top < innerHeight - 40; };
   const typingInField = (e: KeyboardEvent) => {
     const t = e.target as HTMLElement | null;
-    /* keys pressed in the sundial menu are its own, too */
+    /* keys pressed in the Time Stone menu are its own, too */
     return !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || !!t.closest?.("dialog"));
   };
 
