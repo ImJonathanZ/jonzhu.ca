@@ -84,7 +84,7 @@ The home page town is plain TypeScript, not React, so it can draw fast:
 * `src/town/ambient.ts`: the scenery's animations: trees swaying, water, steam, the duck, the dog and so on. Set `animateScenery` to `false` in `config.ts` to stop them. Visitors who ask for reduced motion get the still picture.
 * `src/town/config.ts`: switches you can flip by hand. Set `loopAnimations` to `true` to play every building's animation all the time, or `animateOnHover` to `false` to turn the hover animations off.
 * `src/town/engine.ts`: the game loop, keyboard and tap input, and walking.
-* `src/town/palette.ts`: the town's colours. One set each for sunrise, day, sunset and night. The daytime house art (`sprites/*-day.png`) is made from the night art by `scripts/make-day-sprites.py`.
+* `src/town/palette.ts`: the town's colours. One set each for sunrise, day, sunset and night. The daytime house art (`sprites/*-day.png`) is made from the night art by `scripts/make-day-sprites.py`. From December to February the town is snowed in (`?season=winter` or `?season=regular` to force it, or `season` in `config.ts`): the snowy pictures are `sprites/*-winter.png`, listed in `winterArt.ts`. The winter buildings are drawn art; the ground and small things are made by `scripts/make-winter-sprites.py` (run `make-day-sprites.py` after it).
 * `src/components/TownCanvas.tsx` is the bridge that mounts the town inside the React home page.
 
 `src/town/map.test.ts` has tests for the map. Run `npm test` after changing `map.ts`.

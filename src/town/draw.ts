@@ -1,6 +1,7 @@
 import type { Palette } from "./palette";
 import { T, S, W, H, areas, buildings, tower, type Area, type Building, type Landmark } from "./map";
 import { drawFx, note } from "./fx";
+import { winterArt } from "./winterArt";
 import { courtArt, drawCourtFront, drawCourtGround, multiplied } from "./court";
 import meSheet from "./sprites/me.png";
 import treeArt from "./sprites/tree.png";
@@ -26,6 +27,7 @@ import mapleArt from "./sprites/maple.png";
 import pineArt from "./sprites/pine.png";
 import dogArt from "./sprites/dog.png";
 
+
 /** Daytime versions, with dark glass instead of lit windows (made by scripts/make-day-sprites.py). */
 const dayArt: Record<string, string> = {
   [libraryArt]: libraryDayArt, [workshopArt]: workshopDayArt, [postArt]: postDayArt,
@@ -47,7 +49,8 @@ type Ctx = CanvasRenderingContext2D;
 /** The pixel art, keyed by its URL. Empty until the images load. */
 export type Art = Map<string, HTMLImageElement>;
 
-export function loadArt(): Promise<Art> {
+/** In winter each picture is swapped for its snowy one, under the same key. */
+export function loadArt(winter = false): Promise<Art> {
   const marks = Object.values(areas).flatMap((a) => a.landmarks.flatMap((m) => (m.art ? [m.art] : [])));
   const decor = Object.values(areas).flatMap((a) => (a.decor ?? []).map((d) => d.art));
   const urls = [...decor, ...buildings.map((b) => b.art), ...marks, ...courtArt, tower.art, meSheet, treeArt, lampArt, signArt, grassArt, pathArt, ...Object.values(dayArt)];
@@ -55,7 +58,7 @@ export function loadArt(): Promise<Art> {
     const img = new Image();
     img.onload = () => ok([u, img]);
     img.onerror = fail;
-    img.src = u;
+    img.src = (winter && winterArt[u]) || u;
   }))).then((pairs) => new Map(pairs));
 }
 
@@ -111,7 +114,7 @@ export function drawStatic(g: Ctx, C: Palette, art: Art, area: Area, live: boole
   const cn = art.get(tower.art);
   if (cn) stand(g, C.tint ? multiplied(cn, C.tint) : cn, tower.x, SKY + 1);
   /* hedge: only the bottom half of its row, so the sky has room for the whole tower */
-  for (let x = 0; x < W; x++) { r(C.hedge, x * T, SKY, T, 3 * T - SKY); r(C.hedge2, x * T + 2, SKY + 2, 5, 3); r(C.hedge2, x * T + 9, SKY + 4, 5, 3); }
+  for (let x = 0; x < W; x++) { r(C.hedge, x * T, SKY, T, 3 * T - SKY); if (C.winter) { r(C.hedge2, x * T, SKY, T, 3); r(C.hedge2, x * T + 2, SKY + 3, 5, 1); r(C.hedge2, x * T + 10, SKY + 3, 4, 2); } else { r(C.hedge2, x * T + 2, SKY + 2, 5, 3); r(C.hedge2, x * T + 9, SKY + 4, 5, 3); } }
   r("rgba(0,0,0,.25)", 0, 3 * T, W * T, 2);
   /* paths, with a ragged grass edge so they sit in the lawn instead of on it */
   const isPath = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && (kind[y][x] === "p" || kind[y][x] === "door");
@@ -141,12 +144,19 @@ export function drawStatic(g: Ctx, C: Palette, art: Art, area: Area, live: boole
     }
   }
   /* flowers */
-  area.flowers.forEach(([fx, fy], n) => {
+  if (!C.winter) area.flowers.forEach(([fx, fy], n) => {
     const c = ["#d9a65c", "#c97b8a", "#9cc5a1", "#e9e4d4"][n % 4];
     r(c, fx * T + 4, fy * T + 5, 1, 1); r(c, fx * T + 10, fy * T + 9, 1, 1); r(c, fx * T + 6, fy * T + 11, 1, 1);
     r(c, fx * T + 12, fy * T + 4, 1, 1);
   });
-  if (area.court) drawCourtGround(g, art.get(grassArt), art.get(pathArt));
+  if (area.court) drawCourtGround(g, art.get(grassArt), art.get(pathArt), C.winter);
+  /* snow takes the colour of the sky's light */
+  if (C.snowShade) {
+    g.save();
+    g.globalCompositeOperation = "multiply";
+    r(C.snowShade, 0, SKY, W * T, H * T - SKY);
+    g.restore();
+  }
   /* buildings, landmarks, trees, lamps and signs, back to front */
   const things: [number, () => void][] = [];
   for (const b of [...area.buildings, ...area.landmarks]) {
@@ -196,7 +206,7 @@ export function drawStatic(g: Ctx, C: Palette, art: Art, area: Area, live: boole
 /** What stands in front of Jonathan in an area, on its own see-through canvas, in the same light. */
 export function drawFront(g: Ctx, C: Palette, art: Art, area: Area, live: boolean) {
   if (!area.court) return;
-  drawCourtFront(g, art, C.showStars ? "#c4bcd0" : null, live);
+  drawCourtFront(g, art, C.showStars ? "#c4bcd0" : null, live, C.winter);
   if (!C.tint && !C.lift) return;
   const before = document.createElement("canvas");
   before.width = g.canvas.width; before.height = g.canvas.height;
@@ -284,6 +294,23 @@ function drawSkyline(r: Rect, C: Palette) {
     x += w + (rnd(i + 500) < 0.3 ? 1 : 0);
     i++;
   }
+}
+
+/** Snow coming down over the whole map: the same flakes on every visit, drifting as they fall. */
+export function drawSnowfall(ctx: Ctx, now: number) {
+  const height = H * T + 8, width = W * T;
+  ctx.fillStyle = "#ffffff";
+  for (let i = 0; i < 150; i++) {
+    const near = i % 5 === 0;
+    const speed = (near ? 26 : 13) + rnd(i + 600) * 8;
+    const y = ((rnd(i + 700) * height + (now / 1000) * speed) % height) - 4;
+    const drift = Math.sin(now / 1400 + i) * (near ? 5 : 3) + (now / 1000) * 3;
+    const x = (((rnd(i + 800) * width + drift) % width) + width) % width;
+    const s = near ? 1.5 : rnd(i + 900) < 0.5 ? 1 : 0.5;
+    ctx.globalAlpha = near ? 0.95 : 0.7;
+    ctx.fillRect(snap(x), snap(y), s, s);
+  }
+  ctx.globalAlpha = 1;
 }
 
 export interface Star { x: number; y: number; phase: number }

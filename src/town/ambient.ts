@@ -52,7 +52,7 @@ function inLight(C: Palette, img: HTMLImageElement): Pic {
 
 /** The ball and banner on the court. They go on top of the court's front layer. */
 export function drawAmbientFront(ctx: Ctx, C: Palette, art: Art, area: Area, now: number) {
-  if (area.court) drawCourtMoving(ctx, art, (img) => inLight(C, img), now);
+  if (area.court) drawCourtMoving(ctx, art, (img) => inLight(C, img), now, C.winter);
 }
 
 /** A square of art pixels. */
@@ -125,11 +125,12 @@ function bird(ctx: Ctx, x: number, y: number, peck: boolean) {
 }
 
 /** What each sprite does. x, y is its top left corner on the map. */
-const MOVES: Record<string, (ctx: Ctx, C: Palette, img: Pic, x: number, y: number, now: number) => void> = {
-  [cherryArt]: (ctx, _C, img, x, y, now) => fall(ctx, x, y, img.width, img.height, ["#f6b9cf", "#ffe0ea", "#e8819f"], 8, now, 11),
-  [mapleArt]: (ctx, _C, img, x, y, now) => fall(ctx, x, y, img.width, img.height, ["#e2492f", "#f08a2a", "#b72c2a"], 7, now, 41),
+const MOVES: Record<string, (ctx: Ctx, C: Palette, img: Pic, x: number, y: number, now: number) => unknown> = {
+  [cherryArt]: (ctx, C, img, x, y, now) => C.winter || fall(ctx, x, y, img.width, img.height, ["#f6b9cf", "#ffe0ea", "#e8819f"], 8, now, 11),
+  [mapleArt]: (ctx, C, img, x, y, now) => C.winter || fall(ctx, x, y, img.width, img.height, ["#e2492f", "#f08a2a", "#b72c2a"], 7, now, 41),
 
-  [fountainArt]: (ctx, _C, _img, x, y, now) => {
+  [fountainArt]: (ctx, C, _img, x, y, now) => {
+    if (C.winter) return; /* frozen solid */
     /* bright water running down the three falls */
     for (const [ax, i] of [[35, 0], [49, 1], [63, 2]]) {
       for (let k = 0; k < 4; k++) {
@@ -155,6 +156,7 @@ const MOVES: Record<string, (ctx: Ctx, C: Palette, img: Pic, x: number, y: numbe
   },
 
   [pondArt]: (ctx, C, _img, x, y, now) => {
+    if (C.winter) return; /* frozen over, and the duck has gone south */
     /* rings spreading where something broke the surface */
     for (const [rx, ry, shift] of [[72, 56, 0], [38, 34, 0.45], [58, 30, 0.75]]) {
       const t = loop(now, 3200, shift), r = 2 + t * 9;
@@ -176,7 +178,8 @@ const MOVES: Record<string, (ctx: Ctx, C: Palette, img: Pic, x: number, y: numbe
     puffs(ctx, x + 38 * u, y + 51 * u, "#ffffff", 28, 0.9, now, 8);
   },
 
-  [picnicArt]: (ctx, _C, _img, x, y, now) => {
+  [picnicArt]: (ctx, C, _img, x, y, now) => {
+    if (C.winter) return; /* no butterflies */
     const bx = x + (28 + Math.sin(now / 900) * 14 + Math.sin(now / 370) * 4) * u;
     const by = y + (36 + Math.sin(now / 610) * 7 + Math.sin(now / 230) * 2) * u;
     butterfly(ctx, snap(bx), snap(by), Math.floor(now / 110) % 2 === 0);

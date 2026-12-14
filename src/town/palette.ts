@@ -8,7 +8,14 @@ import { townConfig } from "./config";
 export type TimeOfDay = "sunrise" | "day" | "sunset" | "night";
 export const scenes: TimeOfDay[] = ["sunrise", "day", "sunset", "night"];
 
+/** "regular" is the art as drawn; winter puts snow on everything. */
+export type Season = "regular" | "winter";
+
 export interface Palette {
+  /** snow on the ground and roofs, frozen water, falling snow */
+  winter: boolean;
+  /** colour multiplied over the snowy ground only, so it isn't glaring at night */
+  snowShade: string | null;
   /** the sky from the top down, one flat band each, so it stays pixel art */
   sky: string[];
   star: string;
@@ -39,6 +46,7 @@ export interface Palette {
 }
 
 const common = {
+  winter: false, snowShade: null,
   star: "233,228,212",
   ink: "#e9e4d4", gold: "#d9a65c", deep: "#0d1020",
   glow: "rgba(217,166,92,",
@@ -112,8 +120,32 @@ const sunrise: Palette = {
 
 const palettes: Record<TimeOfDay, Palette> = { sunrise, day, sunset, night };
 
-export function getPalette(time: TimeOfDay = "night"): Palette {
-  return palettes[time];
+const snowbound = {
+  winter: true,
+  grass: "#e4edfa", grass2: "#d6e2f3", grass3: "#c4d3ea",
+  path: "#a9b0c2", path2: "#b8bfd0", edge: "#8a90a6",
+  hedge: "#31544f", hedge2: "#e4edfa",
+  tree: "#2b4a46", tree2: "#3b5f58", treeLight: "#e4edfa",
+  cityEdge: "#e4edfa"
+};
+
+const winterPalettes: Record<TimeOfDay, Palette> = {
+  sunrise: { ...sunrise, ...snowbound, cityEdge: "#ffd9d0", snowShade: "#e6d6e6", lift: "rgba(255,170,160,.10)" },
+  day: { ...day, ...snowbound, sky: ["#6ba4d8", "#82b4e0", "#9cc5e8", "#bdd9f0"], shadow: "rgba(40,60,100,.24)", snowShade: null, lift: null },
+  sunset: { ...sunset, ...snowbound, cityEdge: "#ffc4b0", snowShade: "#d9c0d6", lift: "rgba(255,130,70,.10)" },
+  night: { ...night, ...snowbound, cityEdge: "#aab8ee", snowShade: "#6f7db4" }
+};
+
+export function getPalette(time: TimeOfDay = "night", season: Season = "regular"): Palette {
+  return (season === "winter" ? winterPalettes : palettes)[time];
+}
+
+/** Winter is December through February. townConfig.season or ?season=winter overrides it. */
+export function pickSeason(now: Date = new Date()): Season {
+  if (townConfig.season !== "auto") return townConfig.season;
+  const q = typeof location !== "undefined" ? new URLSearchParams(location.search).get("season") : null;
+  if (q === "winter" || q === "regular") return q;
+  return [11, 0, 1].includes(now.getMonth()) ? "winter" : "regular";
 }
 
 /**
