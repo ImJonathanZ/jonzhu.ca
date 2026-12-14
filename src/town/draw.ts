@@ -1,6 +1,7 @@
 import type { Palette } from "./palette";
 import { T, S, W, H, areas, buildings, tower, type Area, type Building, type Landmark } from "./map";
 import { drawFx, note } from "./fx";
+import { courtArt, drawCourtFront, drawCourtGround, multiplied } from "./court";
 import meSheet from "./sprites/me.png";
 import treeArt from "./sprites/tree.png";
 import lampArt from "./sprites/lamp.png";
@@ -17,12 +18,14 @@ import workshopDayArt from "./sprites/workshop-day.png";
 import postDayArt from "./sprites/post-day.png";
 import musicDayArt from "./sprites/music-day.png";
 import gymDayArt from "./sprites/gym-day.png";
+import foodArt from "./sprites/food.png";
+import foodDayArt from "./sprites/food-day.png";
 import lampDayArt from "./sprites/lamp-day.png";
 
 /** Daytime versions, with dark glass instead of lit windows (made by scripts/make-day-sprites.py). */
 const dayArt: Record<string, string> = {
   [libraryArt]: libraryDayArt, [workshopArt]: workshopDayArt, [postArt]: postDayArt,
-  [musicArt]: musicDayArt, [gymArt]: gymDayArt, [lampArt]: lampDayArt
+  [musicArt]: musicDayArt, [gymArt]: gymDayArt, [foodArt]: foodDayArt, [lampArt]: lampDayArt
 };
 
 /** Deterministic pseudo random number in [0, 1), so the grass looks the same every visit. */
@@ -34,8 +37,8 @@ type Ctx = CanvasRenderingContext2D;
 export type Art = Map<string, HTMLImageElement>;
 
 export function loadArt(): Promise<Art> {
-  const marks = Object.values(areas).flatMap((a) => a.landmarks.map((m) => m.art));
-  const urls = [...buildings.map((b) => b.art), ...marks, tower.art, meSheet, treeArt, lampArt, signArt, grassArt, pathArt, ...Object.values(dayArt)];
+  const marks = Object.values(areas).flatMap((a) => a.landmarks.flatMap((m) => (m.art ? [m.art] : [])));
+  const urls = [...buildings.map((b) => b.art), ...marks, ...courtArt, tower.art, meSheet, treeArt, lampArt, signArt, grassArt, pathArt, ...Object.values(dayArt)];
   return Promise.all(urls.map((u) => new Promise<[string, HTMLImageElement]>((ok, fail) => {
     const img = new Image();
     img.onload = () => ok([u, img]);
@@ -55,7 +58,7 @@ function stand(g: Ctx, img: HTMLImageElement | HTMLCanvasElement, cx: number, bo
 
 /** Where a building's or landmark's art starts at the/** Where a building's or landmark's art starts at the top, in pixels. */
 export function artTop(b: Building | Landmark, art: Art): number {
-  const img = art.get(b.art);
+  const img = b.art ? art.get(b.art) : undefined;
   return img ? (b.y + b.h) * T - img.height / S : b.y * T;
 }
 
@@ -83,7 +86,7 @@ export function drawStatic(g: Ctx, C: Palette, art: Art, area: Area) {
   drawClouds(r, C);
   drawSkyline(r, C);
   const cn = art.get(tower.art);
-  if (cn) stand(g, C.tint ? tinted(cn, C.tint) : cn, tower.x, SKY + 1);
+  if (cn) stand(g, C.tint ? multiplied(cn, C.tint) : cn, tower.x, SKY + 1);
   /* hedge: only the bottom half of its row, so the sky has room for the whole tower */
   for (let x = 0; x < W; x++) { r(C.hedge, x * T, SKY, T, 3 * T - SKY); r(C.hedge2, x * T + 2, SKY + 2, 5, 3); r(C.hedge2, x * T + 9, SKY + 4, 5, 3); }
   r("rgba(0,0,0,.25)", 0, 3 * T, W * T, 2);
@@ -125,9 +128,11 @@ export function drawStatic(g: Ctx, C: Palette, art: Art, area: Area) {
     r(c, fx * T + 4, fy * T + 5, 1, 1); r(c, fx * T + 10, fy * T + 9, 1, 1); r(c, fx * T + 6, fy * T + 11, 1, 1);
     r(c, fx * T + 12, fy * T + 4, 1, 1);
   });
+  if (area.court) drawCourtGround(g, art.get(grassArt), art.get(pathArt));
   /* buildings, landmarks, trees, lamps and signs, back to front */
   const things: [number, () => void][] = [];
   for (const b of [...area.buildings, ...area.landmarks]) {
+    if (!b.art) continue;
     const img = pick(b.art);
     const cx = (b.x + b.w / 2) * T, base = (b.y + b.h) * T;
     things.push([base, () => {
@@ -164,18 +169,20 @@ export function drawStatic(g: Ctx, C: Palette, art: Art, area: Area) {
   grade(g, C);
 }
 
-/** A copy of a sprite with a colour multiplied over it, so the CN Tower takes the light too. */
-function tinted(img: HTMLImageElement, colour: string): HTMLCanvasElement {
-  const c = document.createElement("canvas");
-  c.width = img.width; c.height = img.height;
-  const k = c.getContext("2d")!;
-  k.drawImage(img, 0, 0);
-  k.fillStyle = colour;
-  k.globalCompositeOperation = "multiply";
-  k.fillRect(0, 0, c.width, c.height);
-  k.globalCompositeOperation = "destination-in";
-  k.drawImage(img, 0, 0);
-  return c;
+/** What stands in front of Jonathan in an area, on its own see-through canvas, in the same light. */
+export function drawFront(g: Ctx, C: Palette, art: Art, area: Area) {
+  if (!area.court) return;
+  drawCourtFront(g, art, C.showStars ? "#c4bcd0" : null);
+  if (!C.tint && !C.lift) return;
+  const before = document.createElement("canvas");
+  before.width = g.canvas.width; before.height = g.canvas.height;
+  before.getContext("2d")!.drawImage(g.canvas, 0, 0);
+  grade(g, C);
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = "destination-in";
+  g.drawImage(before, 0, 0);
+  g.restore();
 }
 
 /** The light of the hour over the ground, buildings and trees (not the sky, which has its own colours). */
@@ -307,7 +314,8 @@ export function drawLights(ctx: Ctx, C: Palette, { now, reduce, art, area, lit, 
   ctx.font = "8px Silkscreen, monospace";
   for (const m of area.landmarks) {
     const tw = Math.ceil(ctx.measureText(m.name).width) + 8;
-    const nx = Math.round(m.x * T + (m.w * T - tw) / 2), ny = Math.max(34, Math.round(artTop(m, art)) - 6);
+    const nx = Math.round(m.plate ? m.plate[0] - tw / 2 : m.x * T + (m.w * T - tw) / 2);
+    const ny = m.plate ? m.plate[1] : Math.max(34, Math.round(artTop(m, art)) - 6);
     ctx.fillStyle = C.deep; ctx.fillRect(nx, ny, tw, 11);
     ctx.fillStyle = C.ink; ctx.fillText(m.name, nx + 4, ny + 8);
   }

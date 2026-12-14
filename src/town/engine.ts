@@ -1,6 +1,6 @@
 import { getPalette, pickScene, type TimeOfDay } from "./palette";
 import { townConfig } from "./config";
-import { drawStatic, drawLights, drawMe, loadArt, FRAMES, type Art, type Facing } from "./draw";
+import { drawStatic, drawFront, drawLights, drawMe, loadArt, FRAMES, type Art, type Facing } from "./draw";
 import {
   T, S, W, H, areas, arrival, byId, hrefFor, prettyName,
   type Area, type Building, type BuildingId, type Exit, type Tile
@@ -45,6 +45,7 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time?: TimeO
   let art: Art = new Map();
   let alive = true;
   const bgs = new Map<Area, HTMLCanvasElement>();
+  const fronts = new Map<Area, HTMLCanvasElement>();
   const paintBgs = () => {
     for (const a of Object.values(areas)) {
       const bg = bgs.get(a) ?? document.createElement("canvas");
@@ -54,6 +55,14 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time?: TimeO
       g.imageSmoothingEnabled = false;
       drawStatic(g, C, art, a);
       bgs.set(a, bg);
+      if (!a.court) continue;
+      const fg = fronts.get(a) ?? document.createElement("canvas");
+      fg.width = bg.width; fg.height = bg.height;
+      const f = fg.getContext("2d")!;
+      f.setTransform(S, 0, 0, S, 0, 0);
+      f.imageSmoothingEnabled = false;
+      drawFront(f, C, art, a);
+      fronts.set(a, fg);
     }
   };
   paintBgs();
@@ -164,6 +173,8 @@ export function createTown(cv: HTMLCanvasElement, hooks: TownHooks, time?: TimeO
     if (!me.moving) next(now);
     const fr = me.moving ? Math.floor(now / 120) % FRAMES : 0;
     drawMe(ctx, C, art, me.fx * T, me.fy * T, me.dir, fr, now, reduce);
+    const fg = fronts.get(area);
+    if (fg) ctx.drawImage(fg, 0, 0, W * T, H * T);
     const fade = 1 - (now - fadeAt) / 420;
     if (fade > 0) { ctx.fillStyle = `rgba(13,16,32,${fade.toFixed(2)})`; ctx.fillRect(0, 0, W * T, H * T); }
     raf = requestAnimationFrame(frame);

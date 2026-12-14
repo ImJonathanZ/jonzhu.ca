@@ -53,8 +53,8 @@ describe("town map", () => {
 });
 
 describe("the rec field", () => {
-  it("keeps the gym and the volleyball court there, solid and off the road", () => {
-    expect(park.landmarks.map((m) => m.id).sort()).toEqual(["court", "gym"]);
+  it("keeps the food place, the gym and the volleyball court there, solid and off the road", () => {
+    expect(park.landmarks.map((m) => m.id).sort()).toEqual(["court", "food", "gym"]);
     expect(town.landmarks).toHaveLength(0);
     for (const m of park.landmarks) {
       for (let y = m.y; y < m.y + m.h; y++) for (let x = m.x; x < m.x + m.w; x++) {

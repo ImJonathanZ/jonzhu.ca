@@ -5,7 +5,7 @@ import workshopArt from "./sprites/workshop.png";
 import postArt from "./sprites/post.png";
 import musicArt from "./sprites/music.png";
 import gymArt from "./sprites/gym.png";
-import courtArt from "./sprites/court.png";
+import foodArt from "./sprites/food.png";
 import towerArt from "./sprites/cntower.png";
 
 /* The town grid: 30 x 18 tiles of 16 px. The canvas is drawn at S times that
@@ -59,8 +59,11 @@ export interface Landmark {
   id: string;
   name: string;
   x: number; y: number; w: number; h: number;
-  art: string;
+  /** Left out when the thing is drawn in code, like the court */
+  art?: string;
   say: string;
+  /** Centre and top of the name plate, in pixels, if it shouldn't sit just above the art */
+  plate?: [number, number];
 }
 
 /** A signpost. One with `to` points the way to another area: tapping it walks you there. */
@@ -81,6 +84,8 @@ interface AreaDef {
   signs: Sign[];
   /** Where a crossroads plaza sits (top left tile), if there is one */
   plaza: Tile | null;
+  /** The volleyball court is drawn here (see court.ts) */
+  court?: boolean;
   /** Lays the paths onto the grid */
   paths: (road: (x: number, y: number) => void) => void;
   exits: Exit[];
@@ -102,7 +107,7 @@ const town: AreaDef = {
   flowers: [[11, 5], [17, 5], [2, 9], [11, 14], [18, 11], [20, 15], [2, 14], [29, 13]],
   signs: [
     { at: [16, 6], say: "The sign says: jonzhu.ca, population 1. Open to visitors, recruiters especially." },
-    { at: [28, 7], say: "The sign points east: Rec field. Gym and volleyball court.", to: "park" }
+    { at: [28, 7], say: "The sign points east: Rec field. Gym, volleyball court and food.", to: "park" }
   ],
   plaza: [13, 7],
   paths(road) {
@@ -118,18 +123,21 @@ const park: AreaDef = {
   id: "park",
   buildings: [],
   landmarks: [
-    { id: "gym", name: "GYM", x: 4, y: 3, w: 6, h: 5, art: gymArt,
+    { id: "food", name: "FOOD", x: 5, y: 3, w: 7, h: 5, art: foodArt, plate: [134, 30],
+      say: "The dumpling place. Steamers going all day. I love dumplings." },
+    { id: "gym", name: "GYM", x: 17, y: 3, w: 11, h: 5, art: gymArt, plate: [360, 24],
       say: "The gym. Squat rack, a barbell and some dumbbells. This is where the weight training happens." },
-    { id: "court", name: "VOLLEYBALL", x: 16, y: 10, w: 8, h: 6, art: courtArt,
+    { id: "court", name: "VOLLEYBALL", x: 3, y: 10, w: 24, h: 8, plate: [185, 174],
       say: "The volleyball court. I play middle and outside hitter, not setter." }
   ],
-  trees: [[1, 4], [12, 4], [15, 6], [24, 4], [27, 6], [2, 12], [6, 14], [10, 16], [13, 12], [26, 12], [28, 16]],
-  lamps: [[10, 7], [14, 10], [23, 7]],
-  flowers: [[3, 6], [12, 4], [20, 5], [26, 10], [4, 11], [9, 13], [14, 15], [23, 16]],
+  trees: [[1, 3], [1, 7], [29, 6], [1, 12], [1, 16], [28, 12], [28, 16]],
+  lamps: [[13, 7], [2, 10], [27, 10]],
+  flowers: [[3, 3], [29, 11], [1, 15], [28, 3], [13, 4], [15, 6]],
   signs: [{ at: [2, 7], say: "The sign points west: back to town.", to: "town" }],
   plaza: null,
+  court: true,
   paths(road) {
-    for (let x = 0; x < 28; x++) { road(x, 8); road(x, 9); }
+    for (let x = 0; x < W; x++) { road(x, 8); road(x, 9); }
   },
   exits: [{ side: "l", rows: [8, 9], to: "town", say: "Heading back west to town..." }],
   start: [1, 9]
@@ -213,7 +221,11 @@ function makeArea(def: AreaDef): Area {
       return def.buildings.find((b) => x >= b.x && x < b.x + b.w && y < b.y + b.h && over(b)) ?? null;
     },
     buildingAtDoor: (x, y) => def.buildings.find((b) => b.door[0] === x && b.door[1] === y) ?? null,
-    landmarkAt: (x, y) => def.landmarks.find((m) => x >= m.x && x < m.x + m.w && y >= m.y && y < m.y + m.h) ?? null,
+    landmarkAt(x, y) {
+      /* like a building, a roof that pokes into the hedge row counts */
+      const over = (m: Landmark) => y >= m.y || (y === m.y - 1 && !walkable(x, y));
+      return def.landmarks.find((m) => x >= m.x && x < m.x + m.w && y < m.y + m.h && over(m)) ?? null;
+    },
     signAt: (x, y) => def.signs.find((sg) => sg.at[0] === x && sg.at[1] === y) ?? null,
     exitFrom(x, y, dx) {
       const side = x + dx < 0 ? "l" : x + dx >= W ? "r" : null;
