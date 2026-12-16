@@ -13,75 +13,83 @@ export const experience: ResumeEntry[] = [
     title: "Data Analyst (Co-op), City of Toronto",
     meta: "May 2026 to Sep 2026",
     points: [
-      "Built Python and pandas scripts to process large scale Geotab telematics data (GPS and sensor readings) from the City's ferry fleet, computing on time performance, uptime and downtime, and wait time KPIs.",
-      "Developed Power BI dashboards that translate raw telematics output into operational KPIs for ferry service performance and reliability.",
-      "Standardized KPI calculations across multi month datasets into repeatable, script driven reporting workflows, replacing manual analysis."
+      "Built Python and pandas scripts to process large-scale Geotab telematics data (GPS and sensor readings) from the City's ferry fleet, computing on-time performance, uptime and downtime, and wait-time KPIs.",
+      "Developed Power BI dashboards that translated raw telematics output into operational KPIs, giving stakeholders clear visibility into ferry service performance and reliability.",
+      "Standardized KPI calculations across multi-month datasets into repeatable, script-driven reporting workflows, replacing manual analysis and delivering recurring reports to operational stakeholders."
     ]
   },
   {
     title: "Undergraduate Teaching Assistant, Computer Science, Ontario Tech University",
     meta: "Sep 2022 to Apr 2023",
     points: [
-      "Led weekly Python and C++ lab sessions for 90+ students covering data structures, algorithms, OOP and memory management.",
-      "Reviewed student code and gave written feedback on correctness, code quality and design."
+      "Led weekly Python and C++ lab sessions for 90+ students covering data structures, algorithms, OOP, and memory management; designed exercises and mentored students during office hours.",
+      "Reviewed student code submissions and gave written feedback on correctness, code quality, and design."
     ]
   },
   {
     title: "Methods and Tools Support Analyst (Co-op), Safran Landing Systems",
     meta: "Jan 2022 to Aug 2022",
     points: [
-      "Architected 10+ interactive dashboards in Osmos ERP tracking budget, resources and milestones across 200+ aerospace projects for 8 teams.",
-      "Engineered data extraction queries in a proprietary tree structured database language, reducing manual reporting time by 60%.",
-      "Automated Excel reporting pipelines with Python and VBA macros for engineering teams across time zones."
+      "Architected 10+ interactive dashboards in Osmos ERP tracking budget utilization, resource allocation, and milestones across 200+ aerospace projects, giving real-time PMO visibility to 8 teams.",
+      "Wrote custom data extraction queries in a proprietary tree-structured database language, reducing manual reporting time by 60% through automated workflows.",
+      "Automated Excel-based reporting pipelines with Python and VBA macros, eliminating repetitive data validation steps for engineering teams across multiple time zones.",
+      "Collaborated with project managers to gather requirements, iterating on dashboard layouts and metrics to meet reporting standards across teams."
     ]
   },
   {
     title: "Junior Technical Analyst (Co-op), Ontario Ministry of Transportation",
     meta: "Sep 2021 to Dec 2021",
     points: [
-      "Performed AODA accessibility testing with AXE, WAVE and NVDA, identifying 80+ violations.",
-      "Executed acceptance and regression testing on Ontario Immigrant Nominee Program modules, documenting defects in Azure DevOps within Agile sprints."
+      "Performed web accessibility testing for AODA compliance using AXE, WAVE, and NVDA, identifying 80+ violations including missing ARIA labels and keyboard navigation issues.",
+      "Executed acceptance and regression testing on Ontario Immigrant Nominee Program modules serving 500K+ daily users, documenting defects in Azure DevOps within Agile/Scrum sprints."
     ]
   }
 ];
 
 export const resumeProjects: ResumeEntry[] = [
   {
-    title: "Coordinated Ratings Audit",
-    meta: "Python, PyTorch",
+    title: "Coordinated Fan Attacks on Recommender Systems",
+    meta: "Python, PyTorch, pandas, NumPy",
     points: [
-      "Measured how many coordinated accounts it takes to push an item into users' top 10 recommendations on MovieLens 1M (matrix factorization and SASRec), tested a low activity filter defense, and replicated on an anime ratings dataset."
+      "Designed a study of how many coordinated fake accounts it takes to push a movie into users' top 10 recommendations on MovieLens 1M, for matrix factorization and SASRec models, and replicated it on an anime ratings dataset.",
+      "Ran all experiments on a local GPU, with resumable sweeps, per-seed logging, and 95% confidence interval analysis, totalling 525 runs per MF configuration across 5 seeds.",
+      "Reran an invalid SASRec sweep with a leave-last-out split after a code review, so reported results reflect a sound evaluation setup."
     ]
   },
   {
-    title: "Quantum ML for MLB Playoff Prediction",
-    meta: "Python, Qiskit, scikit-learn",
+    title: "Quantum Machine Learning for MLB Playoff Prediction",
+    meta: "Python, Qiskit, scikit-learn, pandas",
     points: [
-      "Built a pipeline over 2,400+ MLB games with rolling features to avoid look ahead bias, then benchmarked 48 variational quantum circuits and quantum SVMs against classical models on 47 playoff games (classical SVM 68.1%, best quantum circuit 66.0%)."
+      "Built an end-to-end Python pipeline that ingested 2,430 games from the MLB Stats API and engineered 9 home-minus-away features from 40-game rolling averages, avoiding look-ahead bias.",
+      "Trained on 2,084 samples and benchmarked 48 variational quantum circuits, quantum-kernel SVMs, classical SVMs, and MLPs on 47 held-out playoff games.",
+      "Best VQC reached 65.96% accuracy vs. 68.09% for the best classical SVM (RBF)."
     ]
   },
   {
-    title: "Orizuru, Full Stack Q&A Platform",
-    meta: "SvelteKit, TypeScript, PostgreSQL, Docker, Playwright",
+    title: "Personal Portfolio Site (jonzhu.ca)",
+    meta: "React, TypeScript, Vite, Vitest, GitHub Actions",
     points: [
-      "Implemented RFC 6238 TOTP two factor authentication with QR provisioning, server side API validation, Drizzle migrations in Dockerized PostgreSQL, and Playwright end to end tests."
+      "Built a React and TypeScript site with a canvas-based interactive town; pathfinding and map logic are covered by Vitest unit tests, and pages are prerendered to static HTML.",
+      "Set up GitHub Actions CI/CD that runs tests and a type-checked build on every pull request and deploys to GitHub Pages from main with least-privilege permissions."
     ]
   },
   {
-    title: "ZhuBot, Discord Bot",
-    meta: "Node.js, discord.js, Spotify API",
-    points: ["Moderation commands, reaction based voting on Spotify links, and a restaurant search backed by Google Places and SQLite."]
+    title: "ZhuBot: Discord Moderation Bot",
+    meta: "JavaScript, Node.js, Discord.js, Spotify API",
+    points: [
+      "Engineered a Discord bot with moderation features including bulk message deletion, content filtering, and keyword detection.",
+      "Integrated the Spotify API with a reaction-based voting system, using event-driven handling in Discord.js."
+    ]
   }
 ];
 
 export const education: ResumeEntry[] = [
-  { title: "Master of Engineering, Electrical and Computer Engineering, University of Waterloo", meta: "Sep 2025 to Apr 2027" },
-  { title: "BSc Computer Science (Honours), Highest Distinction, Ontario Tech University", meta: "Apr 2023" }
+  { title: "Master of Engineering, Electrical and Computer Engineering, University of Waterloo", meta: "Sep 2025 to Apr 2027 (expected)" },
+  { title: "Bachelor of Science, Computer Science (Honours), Highest Distinction, Ontario Tech University", meta: "Apr 2023" }
 ];
 
 export const skills: [string, string][] = [
   ["Languages", "Python, JavaScript, TypeScript, C++, Java, C#, SQL"],
-  ["Frameworks and libraries", "SvelteKit, Node.js, Express, pandas, NumPy, scikit-learn, PyTorch, Qiskit, Drizzle ORM"],
-  ["Tools", "Git, Docker, GitHub Actions, CI/CD, Azure DevOps, Power BI, Linux, REST APIs"],
-  ["Databases", "PostgreSQL, MySQL, SQLite"]
+  ["ML & Data", "PyTorch, scikit-learn, Qiskit, pandas, NumPy, Power BI"],
+  ["Web & Tools", "SvelteKit, React, Node.js, Express, Drizzle ORM, PostgreSQL, MySQL, SQLite, Docker, Git, GitHub Actions, CI/CD, Linux/Unix, Azure DevOps"]
 ];
