@@ -34,6 +34,7 @@ export default function Home() {
   const [narrow, setNarrow] = useState(false);
   const [mobileFull, setMobileFull] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [keysEnabled, setKeysEnabled] = useState(true);
   useEffect(() => {
     const mql = window.matchMedia?.("(max-width: 640px)");
     if (!mql) return;
@@ -64,7 +65,7 @@ export default function Home() {
       <div className="town">
         <div className="stage">
           <div className={`map-frame${mobileFull ? " full" : ""}`}>
-            <TownCanvas ref={town} zoomed={zoomed} paused={paused} talk={talk} mark={setMarked} navigate={navigate} secret={secret} />
+            <TownCanvas ref={town} zoomed={zoomed} paused={paused} keysEnabled={keysEnabled} talk={talk} mark={setMarked} navigate={navigate} secret={secret} />
             {/* inside the map's frame, so it sits on the town and never over the dialogue box */}
             {stone && <TimeStone look={stone} onPick={pickLook} onClose={() => setStone(null)} />}
           </div>
@@ -82,6 +83,15 @@ export default function Home() {
               </button>
               <button
                 type="button"
+                className="keys-toggle"
+                onClick={() => setKeysEnabled((k) => !k)}
+                aria-pressed={keysEnabled}
+                aria-label="Keyboard walking controls (arrows and WASD)"
+              >
+                {keysEnabled ? "Keys: On" : "Keys: Off"}
+              </button>
+              <button
+                type="button"
                 className="motion-toggle"
                 onClick={() => setPaused((p) => !p)}
                 aria-pressed={paused}
@@ -91,7 +101,7 @@ export default function Home() {
               </button>
             </div>
           </div>
-          <div className="hint" aria-hidden="true">Click or focus map: arrows / WASD</div>
+          <div className="hint" aria-hidden="true">{keysEnabled ? "Arrows / WASD or tap to walk" : "Tap to walk"}</div>
         </div>
 
         <DialogueBox who="Jonathan" text={line} typewriter>
