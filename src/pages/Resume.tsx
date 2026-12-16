@@ -5,7 +5,7 @@ import { site } from "../data/site";
 function Entry({ e }: { e: ResumeEntry }) {
   return (
     <div className="job">
-      <header><b>{e.title}</b><span>{e.meta}</span></header>
+      <header><h3>{e.title}</h3><span>{e.meta}</span></header>
       {e.points && <ul>{e.points.map((p, i) => <li key={i}>{p}</li>)}</ul>}
     </div>
   );
@@ -20,15 +20,15 @@ export default function Resume() {
         <a href={site.linkedin}>linkedin.com/in/jonathan-zhu25</a>
         <a href={site.github}>github.com/ImJonathanZ</a>
       </div>
-      <p><a className="dl" href="/resume.pdf" download>DOWNLOAD PDF</a></p>
+      <p><a className="dl" href="/resume.pdf" download>Download PDF</a></p>
       <p>{summary}</p>
-      <h2>EXPERIENCE</h2>
+      <h2>Experience</h2>
       {experience.map((e) => <Entry key={e.title} e={e} />)}
-      <h2>PROJECTS</h2>
+      <h2>Projects</h2>
       {resumeProjects.map((e) => <Entry key={e.title} e={e} />)}
-      <h2>EDUCATION</h2>
+      <h2>Education</h2>
       {education.map((e) => <Entry key={e.title} e={e} />)}
-      <h2>SKILLS</h2>
+      <h2>Skills</h2>
       <ul>
         {skills.map(([k, v]) => <li key={k}><b>{k}:</b> {v}</li>)}
       </ul>
