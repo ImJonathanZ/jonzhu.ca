@@ -1,5 +1,6 @@
 import type { Palette } from "./palette";
 import { T, S, W, H, areas, buildings, tower, type Area, type Building, type Landmark } from "./map";
+import { fullCamera, type Camera } from "./camera";
 import { drawFx, note } from "./fx";
 import { winterArt } from "./winterArt";
 import { courtArt, drawCourtFront, drawCourtGround, multiplied } from "./court";
@@ -417,15 +418,15 @@ function plateArt(name: string, back: string, ink: string): HTMLCanvasElement {
  * Name plates, drawn on their own canvas at the screen's real resolution, so the lettering
  * stays sharp however big the map is shown: each font pixel gets a whole number of screen pixels.
  */
-export function drawPlates(g: Ctx, C: Palette, { art, area, lit }: Pick<FrameState, "art" | "area" | "lit">) {
+export function drawPlates(g: Ctx, C: Palette, { art, area, lit, cam = fullCamera() }: Pick<FrameState, "art" | "area" | "lit"> & { cam?: Camera }) {
   /* screen pixels per town pixel, and per font pixel */
-  const k = g.canvas.width / (W * T), n = Math.max(1, Math.floor(k + 0.7));
+  const k = g.canvas.width / cam.w, n = Math.max(1, Math.floor(k + 0.7));
   g.imageSmoothingEnabled = false;
   /* cx is the middle of the plate and top its top edge, in town pixels; it grows upwards from its foot */
   const plate = (name: string, cx: number, top: number, back: string, ink: string) => {
     const img = plateArt(name, back, ink);
     const w = img.width * n, h = img.height * n;
-    g.drawImage(img, Math.round(cx * k - w / 2), Math.round((top + 11) * k) - h, w, h);
+    g.drawImage(img, Math.round((cx - cam.x) * k - w / 2), Math.round((top + 11 - cam.y) * k) - h, w, h);
   };
   for (const m of area.landmarks) {
     const top = m.plate ? m.plate[1] : Math.max(34, Math.round(artTop(m, art)) - 6);

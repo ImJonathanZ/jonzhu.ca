@@ -6,6 +6,7 @@
  * The court is seen from a little to one side: its depth leans by LEAN, while posts and
  * net strings stand straight up, so the face of the net shows.
  */
+import { S } from "./map";
 import benchArt from "./sprites/bench.png";
 import bleacherArt from "./sprites/bleacher.png";
 import cartArt from "./sprites/cart.png";
@@ -181,7 +182,7 @@ export function drawCourtFront(g: Ctx, art: Map<string, HTMLImageElement>, dim: 
 export function drawCourtMoving(g: Ctx, art: Map<string, HTMLImageElement>, shade: (img: HTMLImageElement) => CanvasImageSource, now: number, winter = false) {
   const { shadow } = tools(g);
   g.save();
-  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.scale(1 / S, 1 / S);
   const banner = art.get(BANNER[0]);
   if (banner) {
     const [, cx, base] = BANNER, pic = shade(banner), x = Math.round(cx - banner.width / 2), y = base - banner.height;

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { Layout } from "../components/Layout";
 import { DialogueBox } from "../components/DialogueBox";
 import { TownCanvas, type TownCanvasHandle } from "../components/TownCanvas";
@@ -30,6 +30,19 @@ export default function Home() {
   const [marked, setMarked] = useState<BuildingId | null>(null);
   const town = useRef<TownCanvasHandle>(null);
 
+  /* On narrow mobile screens, default to the zoomed follow-camera with a toggle to see the full town. */
+  const [narrow, setNarrow] = useState(false);
+  const [mobileFull, setMobileFull] = useState(false);
+  useEffect(() => {
+    const mql = window.matchMedia?.("(max-width: 640px)");
+    if (!mql) return;
+    const sync = () => setNarrow(mql.matches);
+    sync();
+    mql.addEventListener("change", sync);
+    return () => mql.removeEventListener("change", sync);
+  }, []);
+  const zoomed = narrow && !mobileFull;
+
   /* the hidden menu: null until the dog has been petted three times */
   const [stone, setStone] = useState<Look | null>(null);
   const secret = useCallback(() => setStone(town.current?.look() ?? null), []);
@@ -49,11 +62,24 @@ export default function Home() {
     <Layout current="town">
       <div className="town">
         <div className="stage">
-          <TownCanvas ref={town} talk={talk} mark={setMarked} navigate={navigate} secret={secret} />
-          <h1 className="title-plate">Jonathan Zhu</h1>
+          <div className={`map-frame${mobileFull ? " full" : ""}`}>
+            <TownCanvas ref={town} zoomed={zoomed} talk={talk} mark={setMarked} navigate={navigate} secret={secret} />
+            {/* inside the map's frame, so it sits on the town and never over the dialogue box */}
+            {stone && <TimeStone look={stone} onPick={pickLook} onClose={() => setStone(null)} />}
+          </div>
+          <div className="stage-bar">
+            <h1 className="title-plate">Jonathan Zhu</h1>
+            <button
+              type="button"
+              className="cam-toggle"
+              onClick={() => setMobileFull((f) => !f)}
+              aria-pressed={mobileFull}
+              aria-label={mobileFull ? "Zoom in on Jonathan" : "Show full town map"}
+            >
+              {mobileFull ? "Zoom In" : "Full Map"}
+            </button>
+          </div>
           <div className="hint">ARROWS / WASD OR TAP TO WALK</div>
-          {/* inside the map's frame, so it sits on the town and never over the dialogue box */}
-          {stone && <TimeStone look={stone} onPick={pickLook} onClose={() => setStone(null)} />}
         </div>
 
         <DialogueBox who="JONATHAN" text={line} typewriter>
