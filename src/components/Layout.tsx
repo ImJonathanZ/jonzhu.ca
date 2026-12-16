@@ -29,7 +29,7 @@ function Header({ current }: { current?: PageId }) {
   return (
     <header className="top">
       <div className="wrap">
-        <a className="brand" href="/"><i></i>{site.domain}</a>
+        <a className="brand" href="/"><i aria-hidden="true"></i>{site.domain}</a>
         <nav aria-label="Pages">
           {nav.map((n) => (
             <a

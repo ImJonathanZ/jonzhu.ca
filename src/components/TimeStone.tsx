@@ -43,17 +43,17 @@ export function TimeStone({ look, onPick, onClose }: Props) {
 
   return (
     <dialog ref={dialog} className="box time-stone" aria-labelledby="time-stone-title" tabIndex={-1} onClose={closed}>
-      <button type="button" className="close" aria-label="Close" onClick={() => dialog.current?.close()}>✕</button>
+      <button type="button" className="close" aria-label="Close" onClick={() => dialog.current?.close()}><span aria-hidden="true">✕</span></button>
       <h2 id="time-stone-title">Time Stone</h2>
       <p>Bend time over the town. Use it wisely, the multiverse is watching.</p>
       <fieldset>
-        <legend>TIME OF DAY</legend>
+        <legend>Time of day</legend>
         {times.map((time) => (
           <button type="button" key={time} aria-pressed={look.time === time} onClick={() => onPick({ ...look, time })}>{time}</button>
         ))}
       </fieldset>
       <fieldset>
-        <legend>SEASON</legend>
+        <legend>Season</legend>
         {seasons.map((season) => (
           <button type="button" key={season} aria-pressed={look.season === season} onClick={() => onPick({ ...look, season })}>{season}</button>
         ))}

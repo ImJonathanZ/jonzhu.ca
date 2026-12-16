@@ -34,6 +34,8 @@ export interface TownHandle {
   setLook(look: Look): void;
   /** Toggle between the zoomed follow-camera (mobile) and the full map view */
   setZoom(zoomed: boolean): void;
+  /** Pause or resume ambient town animations (WCAG 2.2.2) */
+  setPaused(paused: boolean): void;
   destroy(): void;
 }
 
@@ -59,7 +61,7 @@ const KEYS: Record<string, Tile> = {
  * or click and tap to walk somewhere. The page's shortcut links work without any of this.
  * `plates` is a see-through canvas lying over the map, for the name plates.
  */
-export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hooks: TownHooks, time?: TimeOfDay, initialZoom = false): TownHandle {
+export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hooks: TownHooks, time?: TimeOfDay, initialZoom = false, initialPaused = false): TownHandle {
   const ctx = cv.getContext("2d")!;
   const names = plates.getContext("2d")!;
   ctx.setTransform(S, 0, 0, S, 0, 0);
@@ -70,9 +72,11 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
   let scene = sceneNow();
   let season = seasonNow();
   let C = getPalette(scene, season);
-  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-
-  const live = townConfig.animateScenery && !reduce;
+  const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+  let reduce = mq?.matches ?? false;
+  let paused = initialPaused;
+  const still = () => reduce || paused;
+  let live = townConfig.animateScenery && !still();
 
   /* The ground, buildings and landmarks never move: draw them once, and again when the art arrives. */
   let art: Art = new Map();
@@ -120,6 +124,12 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
       paintBgs();
     }).catch(() => {});
   }
+  const onReduce = () => {
+    reduce = mq?.matches ?? false;
+    const nextLive = townConfig.animateScenery && !still();
+    if (nextLive !== live) { live = nextLive; paintBgs(); }
+  };
+  mq?.addEventListener("change", onReduce);
   /* A tab left open through dusk changes scene by itself. */
   const clock = window.setInterval(() => {
     if (sceneNow() !== scene || seasonNow() !== season) relight();
@@ -182,7 +192,7 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
     here = null; hover = null; autoExit = null; autoLook = null; autoPet = false; path = []; pets = 0; hearts = 0; dogHover = false;
     me.px = ax + (exit.side === "r" ? -1 : 1); me.py = ay; me.x = ax; me.y = ay; me.t = now; me.moving = true;
     snapCameraToMe();
-    fadeAt = reduce ? -1e9 : now;
+    fadeAt = still() ? -1e9 : now;
     hooks.talk(exit.say);
     hooks.mark(null);
   }
@@ -251,7 +261,7 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
   function go(b: Building) {
     hooks.talk(`Heading into the ${prettyName(b)}...`);
     window.clearTimeout(leaving);
-    leaving = window.setTimeout(() => hooks.navigate(hrefFor(b)), reduce ? 0 : 280);
+    leaving = window.setTimeout(() => hooks.navigate(hrefFor(b)), still() ? 0 : 280);
   }
 
   function walkToBuilding(b: Building) {
@@ -317,12 +327,12 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
     const x = (d.x + 1.5) * T - 3, y = d.y * T + 9;
     if (hearts) {
       /* the newest heart drops into place */
-      const hop = reduce ? 0 : Math.round(Math.max(0, 1 - (now - petAt) / 250) * 5);
+      const hop = still() ? 0 : Math.round(Math.max(0, 1 - (now - petAt) / 250) * 5);
       for (let i = 0; i < hearts; i++) stamp(HEART, x + (i - (hearts - 1) / 2) * 8, y - 4 - (i === hearts - 1 ? hop : 0), "#ff6b81");
       return;
     }
     const away = Math.max(d.x - me.x, 0, me.x - (d.x + d.w - 1)) + Math.max(d.y - me.y, 0, me.y - (d.y + d.h - 1));
-    if (dogHover || away <= DOG_NOTICES) stamp(CURIOUS, x + 3, y - 4 + (reduce ? 0 : Math.floor(now / 400) % 2), "#ffffff");
+    if (dogHover || away <= DOG_NOTICES) stamp(CURIOUS, x + 3, y - 4 + (still() ? 0 : Math.floor(now / 400) % 2), "#ffffff");
   }
 
   function frame(now: number) {
@@ -335,7 +345,7 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
     if (!me.moving) next(now);
     if (zoomed && !freeCam) {
       const goal = followCam(me.fx, me.fy, cam.w, cam.h);
-      const alpha = reduce ? 1 : 1 - Math.exp(-dt / 110);
+      const alpha = still() ? 1 : 1 - Math.exp(-dt / 110);
       cam.x = Math.abs(goal.x - cam.x) < 0.25 ? goal.x : cam.x + (goal.x - cam.x) * alpha;
       cam.y = Math.abs(goal.y - cam.y) < 0.25 ? goal.y : cam.y + (goal.y - cam.y) * alpha;
     }
@@ -346,19 +356,19 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
     if (bg) ctx.drawImage(bg, 0, 0, W * T, H * T);
     /* Fade each building's animation in while it's hovered (or always, with loopAnimations on). */
     for (const b of area.buildings) {
-      const want = !reduce && (townConfig.loopAnimations || (townConfig.animateOnHover && (b === hover || b === here)));
+      const want = !still() && (townConfig.loopAnimations || (townConfig.animateOnHover && (b === hover || b === here)));
       const k = playing.get(b) ?? 0;
       playing.set(b, Math.max(0, Math.min(1, k + (want ? dt : -dt) / 260)));
     }
     if (live) drawAmbient(ctx, C, art, area, now);
-    drawLights(ctx, C, { now, reduce, art, area, lit: (b) => b === hover || b === here, play: (b) => playing.get(b) ?? 0 });
+    drawLights(ctx, C, { now, reduce: still(), art, area, lit: (b) => b === hover || b === here, play: (b) => playing.get(b) ?? 0 });
     const fr = me.moving ? Math.floor(now / 120) % FRAMES : 0;
-    drawMe(ctx, C, art, me.fx * T, me.fy * T, me.dir, fr, now, reduce);
+    drawMe(ctx, C, art, me.fx * T, me.fy * T, me.dir, fr, now, still());
     const fg = fronts.get(area);
     if (fg) ctx.drawImage(fg, 0, 0, W * T, H * T);
     if (live) drawAmbientFront(ctx, C, art, area, now);
     drawDogMood(now);
-    if (C.winter && !reduce) drawSnowfall(ctx, now);
+    if (C.winter && !still()) drawSnowfall(ctx, now);
     const fade = 1 - (now - fadeAt) / 420;
     if (fade > 0) { ctx.fillStyle = `rgba(13,16,32,${fade.toFixed(2)})`; ctx.fillRect(0, 0, W * T, H * T); }
     paintPlates(fade, fr, view);
@@ -399,6 +409,8 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
 
   function onPointerDown(e: PointerEvent) {
     if (e.pointerType === "mouse" && e.button !== 0) return;
+    /* Focus the canvas on click/tap so arrow/WASD controls work right after interacting with it. */
+    cv.focus({ preventScroll: true });
     if (!zoomed) { handleTap(e); return; }
     drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, cx: cam.x, cy: cam.y, moved: false };
   }
@@ -446,29 +458,23 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
   }
   const onPointerLeave = () => { hover = null; dogHover = false; };
 
-  const mapVisible = () => { const rc = cv.getBoundingClientRect(); return rc.bottom > 60 && rc.top < innerHeight - 40; };
-  const typingInField = (e: KeyboardEvent) => {
-    const t = e.target as HTMLElement | null;
-    /* keys pressed in the Time Stone menu are its own, too */
-    return !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || !!t.closest?.("dialog"));
-  };
-
+  /* Keyboard controls are scoped to the canvas so bare WASD/arrow keys never hijack
+     page scrolling, voice control, or screen reader single-key shortcuts (WCAG 2.1.4). */
   function onKeyDown(e: KeyboardEvent) {
-    if (e.altKey || e.ctrlKey || e.metaKey || typingInField(e)) return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === "Escape") { held = null; cv.blur(); return; }
     const d = KEYS[e.key];
     if (d) {
-      if (!mapVisible()) return;
       e.preventDefault();
       freeCam = false;
       held = d; path = []; autoPet = false; autoEnter = null; autoLook = null; autoExit = null;
       if (!me.moving) stepTo(d[0], d[1], performance.now());
       return;
     }
-    const t = e.target as HTMLElement | null;
-    if ((e.key === "Enter" || e.key === " ") && here && !t?.closest?.("a,button")) {
+    if ((e.key === "Enter" || e.key === " ") && here) {
       e.preventDefault();
       go(here);
-    } else if ((e.key === "Enter" || e.key === " ") && !me.moving && byTheDog() && mapVisible() && !t?.closest?.("a,button")) {
+    } else if ((e.key === "Enter" || e.key === " ") && !me.moving && byTheDog()) {
       e.preventDefault();
       if (!e.repeat) pet();
     }
@@ -486,8 +492,9 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
   cv.addEventListener("pointerup", onPointerUp);
   cv.addEventListener("pointercancel", onPointerCancel);
   cv.addEventListener("pointerleave", onPointerLeave);
-  document.addEventListener("keydown", onKeyDown);
-  document.addEventListener("keyup", onKeyUp);
+  cv.addEventListener("keydown", onKeyDown);
+  cv.addEventListener("keyup", onKeyUp);
+  cv.addEventListener("blur", onBlur);
   window.addEventListener("blur", onBlur);
   window.addEventListener("pageshow", onPageShow);
   raf = requestAnimationFrame(frame);
@@ -499,7 +506,7 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
       const b = byId[id];
       /* Reduced motion skips the walk and goes straight in. */
       autoPet = false;
-      if (here === b || reduce) go(b); else walkToBuilding(b);
+      if (here === b || still()) go(b); else walkToBuilding(b);
     },
     look: () => look,
     setLook(next) {
@@ -520,19 +527,27 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
       }
       syncCanvasSize();
     },
+    setPaused(next) {
+      if (paused === next) return;
+      paused = next;
+      const nextLive = townConfig.animateScenery && !still();
+      if (nextLive !== live) { live = nextLive; paintBgs(); }
+    },
     destroy() {
       alive = false;
       clearInterval(clock);
       cancelAnimationFrame(raf);
       window.clearTimeout(leaving);
       window.clearTimeout(opening);
+      mq?.removeEventListener("change", onReduce);
       cv.removeEventListener("pointerdown", onPointerDown);
       cv.removeEventListener("pointermove", onPointerMove);
       cv.removeEventListener("pointerup", onPointerUp);
       cv.removeEventListener("pointercancel", onPointerCancel);
       cv.removeEventListener("pointerleave", onPointerLeave);
-      document.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("keyup", onKeyUp);
+      cv.removeEventListener("keydown", onKeyDown);
+      cv.removeEventListener("keyup", onKeyUp);
+      cv.removeEventListener("blur", onBlur);
       window.removeEventListener("blur", onBlur);
       window.removeEventListener("pageshow", onPageShow);
     }

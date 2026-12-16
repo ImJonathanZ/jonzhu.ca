@@ -3,9 +3,9 @@ import type { Project } from "../data/projects";
 /** One project's detail panel in the Workshop. */
 export function ProjectCard({ project: p, hidden }: { project: Project; hidden: boolean }) {
   return (
-    <article className="detail box" id={`d-${p.id}`} hidden={hidden}>
+    <article className="detail box" id={`d-${p.id}`} hidden={hidden} tabIndex={-1}>
       <span className="kind">{p.kind}</span>
-      <h3>{p.title}</h3>
+      <h2>{p.title}</h2>
       {p.body.map((para, i) => <p key={i}>{para}</p>)}
       {p.note && <p className="ph">{p.note}</p>}
       {p.result && <div className="res">{p.result}</div>}
@@ -20,9 +20,13 @@ export function ProjectCard({ project: p, hidden }: { project: Project; hidden: 
           />
         </div>
       )}
-      <div className="stack">{p.stack.map((s) => <span key={s}>{s}</span>)}</div>
+      <ul className="stack" aria-label="Technologies">{p.stack.map((s) => <li key={s}>{s}</li>)}</ul>
       {p.links && (
-        <div className="links">{p.links.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}</div>
+        <div className="links">
+          {p.links.map((l) => (
+            <a key={l.href} href={l.href}>{l.label}<span aria-hidden="true">►</span></a>
+          ))}
+        </div>
       )}
     </article>
   );

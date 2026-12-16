@@ -13,14 +13,14 @@ export function Scene({ art, title, children }: { art: string; title: string; ch
   );
 }
 
-export function BackLink({ href = "/", children = "◄ BACK TO TOWN" }: { href?: string; children?: ReactNode }) {
-  return <a className="back" href={href}>{children}</a>;
+export function BackLink({ href = "/", children = "Back to town" }: { href?: string; children?: ReactNode }) {
+  return <a className="back" href={href}><span aria-hidden="true">◄</span> {children}</a>;
 }
 
 export function NextLink({ href, children }: { href: string; children: ReactNode }) {
   return (
     <p>
-      <BackLink href={href}>{children}</BackLink>
+      <a className="back" href={href}>{children} <span aria-hidden="true">►</span></a>
     </p>
   );
 }

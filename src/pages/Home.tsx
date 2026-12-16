@@ -19,10 +19,10 @@ const places: { id: BuildingId; label: string; href: string }[] = [
 ];
 
 const quickFacts: [string, ReactNode][] = [
-  ["LATEST ROLE", "Data Analyst, City of Toronto"],
-  ["STUDYING", "MEng ECE, Waterloo, to Apr 2027"],
-  ["DEGREE", "BSc CS, Ontario Tech, Highest Distinction"],
-  ["LOOKING FOR", <>Data and software roles · <a href={hrefOf("resume")}>resume</a></>]
+  ["Latest role", "Data Analyst, City of Toronto"],
+  ["Studying", "MEng ECE, Waterloo, to Apr 2027"],
+  ["Degree", "BSc CS, Ontario Tech, Highest Distinction"],
+  ["Looking for", <>Data and software roles · <a href={hrefOf("resume")}>resume</a></>]
 ];
 
 export default function Home() {
@@ -33,6 +33,7 @@ export default function Home() {
   /* On narrow mobile screens, default to the zoomed follow-camera with a toggle to see the full town. */
   const [narrow, setNarrow] = useState(false);
   const [mobileFull, setMobileFull] = useState(false);
+  const [paused, setPaused] = useState(false);
   useEffect(() => {
     const mql = window.matchMedia?.("(max-width: 640px)");
     if (!mql) return;
@@ -63,26 +64,37 @@ export default function Home() {
       <div className="town">
         <div className="stage">
           <div className={`map-frame${mobileFull ? " full" : ""}`}>
-            <TownCanvas ref={town} zoomed={zoomed} talk={talk} mark={setMarked} navigate={navigate} secret={secret} />
+            <TownCanvas ref={town} zoomed={zoomed} paused={paused} talk={talk} mark={setMarked} navigate={navigate} secret={secret} />
             {/* inside the map's frame, so it sits on the town and never over the dialogue box */}
             {stone && <TimeStone look={stone} onPick={pickLook} onClose={() => setStone(null)} />}
           </div>
           <div className="stage-bar">
             <h1 className="title-plate">Jonathan Zhu</h1>
-            <button
-              type="button"
-              className="cam-toggle"
-              onClick={() => setMobileFull((f) => !f)}
-              aria-pressed={mobileFull}
-              aria-label={mobileFull ? "Zoom in on Jonathan" : "Show full town map"}
-            >
-              {mobileFull ? "Zoom In" : "Full Map"}
-            </button>
+            <div className="stage-controls">
+              <button
+                type="button"
+                className="cam-toggle"
+                onClick={() => setMobileFull((f) => !f)}
+                aria-pressed={mobileFull}
+                aria-label={mobileFull ? "Zoom in on Jonathan" : "Show full town map"}
+              >
+                {mobileFull ? "Zoom In" : "Full Map"}
+              </button>
+              <button
+                type="button"
+                className="motion-toggle"
+                onClick={() => setPaused((p) => !p)}
+                aria-pressed={paused}
+                aria-label={paused ? "Resume town animations" : "Pause town animations"}
+              >
+                {paused ? "Play" : "Pause"}
+              </button>
+            </div>
           </div>
-          <div className="hint">ARROWS / WASD OR TAP TO WALK</div>
+          <div className="hint" aria-hidden="true">Click or focus map: arrows / WASD</div>
         </div>
 
-        <DialogueBox who="JONATHAN" text={line} typewriter>
+        <DialogueBox who="Jonathan" text={line} typewriter>
           <ul className="choices">
             {places.map((p) => (
               <li key={p.id}>
@@ -103,15 +115,15 @@ export default function Home() {
           </ul>
         </DialogueBox>
 
-        <div className="recruiter" aria-label="Quick facts">
+        <section className="recruiter" aria-label="Quick facts">
           {quickFacts.map(([label, value]) => (
             <div key={label}><b>{label}</b><span>{value}</span></div>
           ))}
-        </div>
+        </section>
 
         {/* Only shown on wide screens, in the space to the right of the map */}
         <aside className="bench" aria-labelledby="bench-title">
-          <h2 id="bench-title">ON THE WORKBENCH</h2>
+          <h2 id="bench-title">On the workbench</h2>
           {projects.slice(0, 3).map((p) => (
             <a key={p.id} href={`${hrefOf("workshop")}#${p.id}`}>
               <b>{p.shelfKind}</b>
