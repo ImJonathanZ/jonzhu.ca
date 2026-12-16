@@ -15,10 +15,11 @@ export interface TownCanvasHandle {
 interface Props extends TownHooks {
   time?: TimeOfDay;
   zoomed?: boolean;
+  paused?: boolean;
 }
 
 /** The canvas the town is drawn on. The engine is plain TypeScript; React only mounts it. */
-export const TownCanvas = forwardRef<TownCanvasHandle, Props>(function TownCanvas({ time, zoomed = false, ...hooks }, ref) {
+export const TownCanvas = forwardRef<TownCanvasHandle, Props>(function TownCanvas({ time, zoomed = false, paused = false, ...hooks }, ref) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const plates = useRef<HTMLCanvasElement>(null);
   const town = useRef<TownHandle | null>(null);
@@ -27,6 +28,8 @@ export const TownCanvas = forwardRef<TownCanvasHandle, Props>(function TownCanva
   latest.current = hooks;
   const zoomedRef = useRef(zoomed);
   zoomedRef.current = zoomed;
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
 
   useEffect(() => {
     const cv = canvas.current;
@@ -36,13 +39,17 @@ export const TownCanvas = forwardRef<TownCanvasHandle, Props>(function TownCanva
       mark: (id) => latest.current.mark(id),
       navigate: (href) => latest.current.navigate(href),
       secret: () => latest.current.secret()
-    }, time, zoomedRef.current);
+    }, time, zoomedRef.current, pausedRef.current);
     return () => { town.current?.destroy(); town.current = null; };
   }, [time]);
 
   useEffect(() => {
     town.current?.setZoom(zoomed);
   }, [zoomed]);
+
+  useEffect(() => {
+    town.current?.setPaused(paused);
+  }, [paused]);
 
   useImperativeHandle(ref, () => ({
     setHover: (id) => town.current?.setHover(id),
@@ -58,7 +65,10 @@ export const TownCanvas = forwardRef<TownCanvasHandle, Props>(function TownCanva
         ref={canvas}
         width={W * T * S}
         height={H * T * S}
-        aria-label="A pixel town, lit for the visitor's time of day. Buildings: Library (About), Workshop (Projects), Post Office (Resume and contact), Music Hall (Music), with the CN Tower on the skyline. Walk east along the main road to reach a rec field with a gym, a volleyball court and a dumpling place. Use the links below the map to visit them."
+        tabIndex={0}
+        role="application"
+        aria-roledescription="interactive pixel town"
+        aria-label="A pixel town, lit for the visitor's time of day. Buildings: Library (About), Workshop (Projects), Post Office (Resume and contact), Music Hall (Music), with the CN Tower on the skyline. When focused, use arrow keys or WASD to walk and Enter to enter buildings, or use the shortcut links below the map."
       />
       <canvas id="plates" ref={plates} aria-hidden="true" />
     </>

@@ -13,7 +13,7 @@ export interface Book {
 export const books: Book[] = [
   {
     vol: 5,
-    year: "NOW",
+    year: "Now",
     title: "Master of Engineering, Electrical and Computer Engineering",
     where: "University of Waterloo · Sep 2025 to Apr 2027",
     points: [
@@ -69,14 +69,14 @@ export interface Tile {
 }
 
 export const skillScrolls: Tile[] = [
-  { label: "LANGUAGES", text: "Python, SQL, JavaScript, TypeScript, C++, Java, C#" },
-  { label: "DATA AND ML", text: "pandas, NumPy, scikit-learn, PyTorch, Qiskit, Power BI" },
-  { label: "WEB AND BACKEND", text: "SvelteKit, Node.js, Express, Drizzle ORM, REST APIs" },
-  { label: "TOOLS AND DATABASES", text: "Git, Docker, GitHub Actions, Azure DevOps, Linux, PostgreSQL, MySQL, SQLite" }
+  { label: "Languages", text: "Python, SQL, JavaScript, TypeScript, C++, Java, C#" },
+  { label: "Data and ML", text: "pandas, NumPy, scikit-learn, PyTorch, Qiskit, Power BI" },
+  { label: "Web and backend", text: "SvelteKit, Node.js, Express, Drizzle ORM, REST APIs" },
+  { label: "Tools and databases", text: "Git, Docker, GitHub Actions, Azure DevOps, Linux, PostgreSQL, MySQL, SQLite" }
 ];
 
 export const offDuty: Tile[] = [
-  { label: "GYM", text: "Weight training. Show up, track everything, add a little load each week. Same mindset as a good pipeline." },
-  { label: "VOLLEYBALL", text: "Middle and outside hitter. I like the fast reads at the net and a team that talks." },
-  { label: "MUSIC AND GAMES", text: <>Something is always playing. More in the <a href={hrefOf("music")}>Music Hall</a>.</> }
+  { label: "Gym", text: "Weight training. Show up, track everything, add a little load each week. Same mindset as a good pipeline." },
+  { label: "Volleyball", text: "Middle and outside hitter. I like the fast reads at the net and a team that talks." },
+  { label: "Music and games", text: <>Something is always playing. More in the <a href={hrefOf("music")}>Music Hall</a>.</> }
 ];

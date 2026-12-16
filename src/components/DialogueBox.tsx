@@ -17,13 +17,11 @@ interface Props {
 export function DialogueBox({ who, text, typewriter = false, className = "", children }: Props) {
   const reduce = usePrefersReducedMotion();
   const [shown, setShown] = useState(text);
-  const [announce, setAnnounce] = useState("");
   const first = useRef(true);
 
   useEffect(() => {
     if (!typewriter) return;
     if (first.current) { first.current = false; return; }
-    setAnnounce(text);
     if (reduce) { setShown(text); return; }
     let i = 0;
     setShown("");
@@ -40,11 +38,11 @@ export function DialogueBox({ who, text, typewriter = false, className = "", chi
       <span className="who">{who}</span>
       {typewriter ? (
         <>
-          <p>{shown}</p>
-          <span className="sr" aria-live="polite">{announce}</span>
+          <p aria-hidden="true">{shown}</p>
+          <span className="sr" aria-live="polite" aria-atomic="true">{text}</span>
         </>
       ) : (
-        <p aria-live="polite">{text}</p>
+        <p aria-live="polite" aria-atomic="true">{text}</p>
       )}
       {children}
     </div>
