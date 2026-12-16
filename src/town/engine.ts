@@ -36,6 +36,8 @@ export interface TownHandle {
   setZoom(zoomed: boolean): void;
   /** Pause or resume ambient town animations (WCAG 2.2.2) */
   setPaused(paused: boolean): void;
+  /** Enable or disable global keyboard walking controls (WCAG 2.1.4) */
+  setKeys(enabled: boolean): void;
   destroy(): void;
 }
 
@@ -61,7 +63,7 @@ const KEYS: Record<string, Tile> = {
  * or click and tap to walk somewhere. The page's shortcut links work without any of this.
  * `plates` is a see-through canvas lying over the map, for the name plates.
  */
-export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hooks: TownHooks, time?: TimeOfDay, initialZoom = false, initialPaused = false): TownHandle {
+export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hooks: TownHooks, time?: TimeOfDay, initialZoom = false, initialPaused = false, initialKeys = true): TownHandle {
   const ctx = cv.getContext("2d")!;
   const names = plates.getContext("2d")!;
   ctx.setTransform(S, 0, 0, S, 0, 0);
@@ -75,6 +77,7 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
   const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
   let reduce = mq?.matches ?? false;
   let paused = initialPaused;
+  let keysEnabled = initialKeys;
   const still = () => reduce || paused;
   let live = townConfig.animateScenery && !still();
 
@@ -409,8 +412,6 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
 
   function onPointerDown(e: PointerEvent) {
     if (e.pointerType === "mouse" && e.button !== 0) return;
-    /* Focus the canvas on click/tap so arrow/WASD controls work right after interacting with it. */
-    cv.focus({ preventScroll: true });
     if (!zoomed) { handleTap(e); return; }
     drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, cx: cam.x, cy: cam.y, moved: false };
   }
@@ -458,23 +459,30 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
   }
   const onPointerLeave = () => { hover = null; dogHover = false; };
 
-  /* Keyboard controls are scoped to the canvas so bare WASD/arrow keys never hijack
-     page scrolling, voice control, or screen reader single-key shortcuts (WCAG 2.1.4). */
+  const mapVisible = () => { const rc = cv.getBoundingClientRect(); return rc.bottom > 60 && rc.top < innerHeight - 40; };
+  const typingInField = (e: KeyboardEvent) => {
+    const t = e.target as HTMLElement | null;
+    /* keys pressed in the Time Stone menu are its own, too */
+    return !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || !!t.closest?.("dialog"));
+  };
+
+  /* Keyboard walking is on by default and can be toggled off via setKeys (WCAG 2.1.4). */
   function onKeyDown(e: KeyboardEvent) {
-    if (e.altKey || e.ctrlKey || e.metaKey) return;
-    if (e.key === "Escape") { held = null; cv.blur(); return; }
+    if (!keysEnabled || e.altKey || e.ctrlKey || e.metaKey || typingInField(e)) return;
     const d = KEYS[e.key];
     if (d) {
+      if (!mapVisible()) return;
       e.preventDefault();
       freeCam = false;
       held = d; path = []; autoPet = false; autoEnter = null; autoLook = null; autoExit = null;
       if (!me.moving) stepTo(d[0], d[1], performance.now());
       return;
     }
-    if ((e.key === "Enter" || e.key === " ") && here) {
+    const t = e.target as HTMLElement | null;
+    if ((e.key === "Enter" || e.key === " ") && here && !t?.closest?.("a,button")) {
       e.preventDefault();
       go(here);
-    } else if ((e.key === "Enter" || e.key === " ") && !me.moving && byTheDog()) {
+    } else if ((e.key === "Enter" || e.key === " ") && !me.moving && byTheDog() && mapVisible() && !t?.closest?.("a,button")) {
       e.preventDefault();
       if (!e.repeat) pet();
     }
@@ -492,9 +500,8 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
   cv.addEventListener("pointerup", onPointerUp);
   cv.addEventListener("pointercancel", onPointerCancel);
   cv.addEventListener("pointerleave", onPointerLeave);
-  cv.addEventListener("keydown", onKeyDown);
-  cv.addEventListener("keyup", onKeyUp);
-  cv.addEventListener("blur", onBlur);
+  document.addEventListener("keydown", onKeyDown);
+  document.addEventListener("keyup", onKeyUp);
   window.addEventListener("blur", onBlur);
   window.addEventListener("pageshow", onPageShow);
   raf = requestAnimationFrame(frame);
@@ -533,6 +540,10 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
       const nextLive = townConfig.animateScenery && !still();
       if (nextLive !== live) { live = nextLive; paintBgs(); }
     },
+    setKeys(next) {
+      keysEnabled = next;
+      if (!next) held = null;
+    },
     destroy() {
       alive = false;
       clearInterval(clock);
@@ -545,9 +556,8 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
       cv.removeEventListener("pointerup", onPointerUp);
       cv.removeEventListener("pointercancel", onPointerCancel);
       cv.removeEventListener("pointerleave", onPointerLeave);
-      cv.removeEventListener("keydown", onKeyDown);
-      cv.removeEventListener("keyup", onKeyUp);
-      cv.removeEventListener("blur", onBlur);
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onBlur);
       window.removeEventListener("pageshow", onPageShow);
     }
