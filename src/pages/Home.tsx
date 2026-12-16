@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Mous
 import { Layout } from "../components/Layout";
 import { DialogueBox } from "../components/DialogueBox";
 import { TownCanvas, type TownCanvasHandle } from "../components/TownCanvas";
+import { TownTip } from "../components/TownTip";
 import { TimeStone } from "../components/TimeStone";
 import { projects } from "../data/projects";
 import { hrefOf } from "../data/site";
@@ -67,6 +68,7 @@ export default function Home() {
           <div className={`map-frame${mobileFull ? " full" : ""}`}>
             <TownCanvas ref={town} zoomed={zoomed} paused={paused} keysEnabled={keysEnabled} talk={talk} mark={setMarked} navigate={navigate} secret={secret} />
             {/* inside the map's frame, so it sits on the town and never over the dialogue box */}
+            <TownTip keysEnabled={keysEnabled} dismissed={stone !== null} />
             {stone && <TimeStone look={stone} onPick={pickLook} onClose={() => setStone(null)} />}
           </div>
           <div className="stage-bar">

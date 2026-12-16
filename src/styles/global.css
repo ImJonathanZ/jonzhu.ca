@@ -45,6 +45,20 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offse
 /* The name card grows with the map, so it stays in the sky above the signs at every size */
 .title-plate{margin:0;position:absolute;left:min(16px,1.6cqw);top:1.2cqw;background:var(--night);border:3px solid var(--ink);padding:.2em .45em;font:700 max(.875rem,2.6cqw)/1 "Pixelify Sans Clear";pointer-events:none}
 .hint{position:absolute;right:14px;top:14px;font:700 .6875rem "Space Grotesk";background:rgba(20,24,43,.92);border:2px solid var(--mut);color:var(--ink);padding:5px 8px;pointer-events:none}
+/* On-load control hint sitting translucently over the town; press to dismiss or auto-hides after 10s */
+@keyframes tip-in{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes tip-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(6px)}}
+@keyframes tip-bar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.town-tip{position:absolute;left:0;right:0;bottom:16px;z-index:1;margin-inline:auto;width:fit-content;max-width:calc(100% - 28px);overflow:hidden;display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 13px 10px;font:600 .84375rem/1.4 "Space Grotesk",system-ui,sans-serif;text-align:center;color:var(--ink);background:rgba(20,24,43,.78);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);border:2px solid var(--gold);border-radius:0;box-shadow:0 0 0 2px rgba(20,24,43,.85),4px 4px 0 2px rgba(0,0,0,.45);cursor:pointer;touch-action:manipulation;animation:tip-in .32s cubic-bezier(.22,1,.36,1) .25s both;transition:border-color .15s ease,background-color .15s ease}
+.town-tip:hover,.town-tip:active{border-color:#f2c879;background:rgba(20,24,43,.9)}
+.town-tip .tip-text{text-wrap:balance}
+.town-tip strong{color:var(--gold);font-weight:700}
+.town-tip kbd{display:inline-block;padding:1px 5px;margin:0 1px;font:700 .92em/1.2 "Space Grotesk",system-ui,sans-serif;letter-spacing:.04em;white-space:nowrap;color:var(--gold);background:rgba(217,166,92,.14);border:1px solid rgba(217,166,92,.65);box-shadow:inset 0 -1px 0 rgba(217,166,92,.45)}
+.town-tip .tip-x{color:var(--mut);font-size:.75rem;line-height:1;flex-shrink:0;transition:color .15s ease}
+.town-tip:hover .tip-x,.town-tip:active .tip-x{color:var(--gold)}
+.town-tip .tip-bar{position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--gold);opacity:.9;transform-origin:left center;animation:tip-bar 10s linear .25s both;pointer-events:none}
+.town-tip.closing{opacity:0;animation:tip-out .22s ease forwards;pointer-events:none}
+@container (max-width:800px){.town-tip{bottom:54px}}
 .dlg{margin-top:14px}
 .dlg .who{font:700 .8125rem "Space Grotesk";color:var(--gold);display:block;margin-bottom:4px}
 .dlg p{margin:0 0 10px;font-size:1.125rem;min-height:2.6em}
@@ -197,7 +211,7 @@ footer{color:var(--mut);font-size:.875rem}
 /* Not just "footer": .wrap zeroes top and bottom padding and would win. */
 footer.wrap{padding-block:30px 40px}
 .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}.town-tip .tip-bar{display:none}}
 .skip:focus{position:fixed;left:12px;top:12px;width:auto;height:auto;margin:0;clip:auto;clip-path:none;white-space:normal;z-index:99;background:var(--gold);color:#14182b;padding:10px 14px;font:700 .8125rem "Space Grotesk"}
 .detail{scroll-margin-top:80px}
 .eq{display:flex;align-items:flex-end;gap:5px;height:48px;margin-top:12px}
@@ -230,6 +244,7 @@ footer.wrap{padding-block:30px 40px}
   .title-plate{position:static;margin:0;border:0;padding:0;background:transparent;font-size:1.3125rem;line-height:1.1}
   .cam-toggle,.keys-toggle,.motion-toggle{display:inline-flex;align-items:center;min-height:36px;padding:5px 10px;font:700 .71875rem "Space Grotesk",sans-serif;color:var(--ink);background:var(--panel);border:2px solid var(--mut);border-radius:0;cursor:pointer;white-space:nowrap}
   .cam-toggle:hover,.cam-toggle[aria-pressed=true],.keys-toggle:hover,.keys-toggle[aria-pressed=false],.motion-toggle:hover,.motion-toggle[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+  .town-tip{bottom:10px;max-width:calc(100% - 20px);min-height:40px;padding:7px 11px 9px;gap:8px;font-size:.78125rem;box-shadow:0 0 0 2px rgba(20,24,43,.85),3px 3px 0 2px rgba(0,0,0,.45)}
   .dlg{margin-top:14px;padding:12px 14px}
   .dlg p{font-size:1.03125rem;min-height:2.4em}
   .choices{display:grid;grid-template-columns:1fr 1fr}
