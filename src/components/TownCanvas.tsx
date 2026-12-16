@@ -14,16 +14,19 @@ export interface TownCanvasHandle {
 
 interface Props extends TownHooks {
   time?: TimeOfDay;
+  zoomed?: boolean;
 }
 
 /** The canvas the town is drawn on. The engine is plain TypeScript; React only mounts it. */
-export const TownCanvas = forwardRef<TownCanvasHandle, Props>(function TownCanvas({ time, ...hooks }, ref) {
+export const TownCanvas = forwardRef<TownCanvasHandle, Props>(function TownCanvas({ time, zoomed = false, ...hooks }, ref) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const plates = useRef<HTMLCanvasElement>(null);
   const town = useRef<TownHandle | null>(null);
   /* Keep the latest callbacks without restarting the engine on every render. */
   const latest = useRef(hooks);
   latest.current = hooks;
+  const zoomedRef = useRef(zoomed);
+  zoomedRef.current = zoomed;
 
   useEffect(() => {
     const cv = canvas.current;
@@ -33,9 +36,13 @@ export const TownCanvas = forwardRef<TownCanvasHandle, Props>(function TownCanva
       mark: (id) => latest.current.mark(id),
       navigate: (href) => latest.current.navigate(href),
       secret: () => latest.current.secret()
-    }, time);
+    }, time, zoomedRef.current);
     return () => { town.current?.destroy(); town.current = null; };
   }, [time]);
+
+  useEffect(() => {
+    town.current?.setZoom(zoomed);
+  }, [zoomed]);
 
   useImperativeHandle(ref, () => ({
     setHover: (id) => town.current?.setHover(id),
