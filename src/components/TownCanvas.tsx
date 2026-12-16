@@ -16,10 +16,11 @@ interface Props extends TownHooks {
   time?: TimeOfDay;
   zoomed?: boolean;
   paused?: boolean;
+  keysEnabled?: boolean;
 }
 
 /** The canvas the town is drawn on. The engine is plain TypeScript; React only mounts it. */
-export const TownCanvas = forwardRef<TownCanvasHandle, Props>(function TownCanvas({ time, zoomed = false, paused = false, ...hooks }, ref) {
+export const TownCanvas = forwardRef<TownCanvasHandle, Props>(function TownCanvas({ time, zoomed = false, paused = false, keysEnabled = true, ...hooks }, ref) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const plates = useRef<HTMLCanvasElement>(null);
   const town = useRef<TownHandle | null>(null);
@@ -30,6 +31,8 @@ export const TownCanvas = forwardRef<TownCanvasHandle, Props>(function TownCanva
   zoomedRef.current = zoomed;
   const pausedRef = useRef(paused);
   pausedRef.current = paused;
+  const keysRef = useRef(keysEnabled);
+  keysRef.current = keysEnabled;
 
   useEffect(() => {
     const cv = canvas.current;
@@ -39,7 +42,7 @@ export const TownCanvas = forwardRef<TownCanvasHandle, Props>(function TownCanva
       mark: (id) => latest.current.mark(id),
       navigate: (href) => latest.current.navigate(href),
       secret: () => latest.current.secret()
-    }, time, zoomedRef.current, pausedRef.current);
+    }, time, zoomedRef.current, pausedRef.current, keysRef.current);
     return () => { town.current?.destroy(); town.current = null; };
   }, [time]);
 
@@ -50,6 +53,10 @@ export const TownCanvas = forwardRef<TownCanvasHandle, Props>(function TownCanva
   useEffect(() => {
     town.current?.setPaused(paused);
   }, [paused]);
+
+  useEffect(() => {
+    town.current?.setKeys(keysEnabled);
+  }, [keysEnabled]);
 
   useImperativeHandle(ref, () => ({
     setHover: (id) => town.current?.setHover(id),
@@ -65,10 +72,8 @@ export const TownCanvas = forwardRef<TownCanvasHandle, Props>(function TownCanva
         ref={canvas}
         width={W * T * S}
         height={H * T * S}
-        tabIndex={0}
-        role="application"
-        aria-roledescription="interactive pixel town"
-        aria-label="A pixel town, lit for the visitor's time of day. Buildings: Library (About), Workshop (Projects), Post Office (Resume and contact), Music Hall (Music), with the CN Tower on the skyline. When focused, use arrow keys or WASD to walk and Enter to enter buildings, or use the shortcut links below the map."
+        role="img"
+        aria-label="A pixel town, lit for the visitor's time of day. Buildings: Library (About), Workshop (Projects), Post Office (Resume and contact), Music Hall (Music), with the CN Tower on the skyline. Walk east along the main road to reach a rec field with a gym, a volleyball court and a dumpling place. Use the links below the map to visit them, or turn off keyboard walking with the Keys button."
       />
       <canvas id="plates" ref={plates} aria-hidden="true" />
     </>
