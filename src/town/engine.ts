@@ -8,7 +8,7 @@ import {
   type Area, type Building, type BuildingId, type Dog, type Exit, type Landmark, type Tile
 } from "./map";
 import {
-  WORLD_H, WORLD_W, ZOOM_H, ZOOM_W, clampCam, followCam, fullCamera, snapCam, tileFromViewport,
+  WORLD_H, WORLD_W, ZOOM_H, ZOOM_W, followCam, fullCamera, snapCam, tileFromViewport,
   type Camera
 } from "./camera";
 
@@ -145,8 +145,7 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
   const cam: Camera = zoomed
     ? { ...followCam(start[0], start[1], ZOOM_W, ZOOM_H), w: ZOOM_W, h: ZOOM_H }
     : fullCamera();
-  let freeCam = false;
-  let drag: { id: number; sx: number; sy: number; cx: number; cy: number; moved: boolean } | null = null;
+  let tap: { id: number; sx: number; sy: number } | null = null;
   const syncCanvasSize = () => {
     const cw = cam.w * S, ch = cam.h * S;
     if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
@@ -154,7 +153,6 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
   };
   syncCanvasSize();
   const snapCameraToMe = () => {
-    freeCam = false;
     if (!zoomed) return;
     const pos = followCam(me.x, me.y, cam.w, cam.h);
     cam.x = pos.x; cam.y = pos.y;
@@ -256,7 +254,6 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
   function walkToDog(d: Dog) {
     const p = area.findPath([me.x, me.y], d.spot);
     if (!p) return;
-    freeCam = false;
     path = p; autoEnter = null; autoExit = null; held = null; autoLook = null; autoPet = true;
     if (!p.length && !me.moving) pet();
   }
@@ -277,7 +274,6 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
     }
     const p = area.findPath([me.x, me.y], b.door);
     if (!p) return;
-    freeCam = false;
     if (!p.length) { go(b); return; }
     path = p; autoEnter = b; autoPet = false; autoLook = null; autoExit = null; held = null;
     hooks.talk(`Walking to the ${prettyName(b)}...`);
@@ -286,7 +282,6 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
   function walkToLandmark(m: Landmark) {
     const p = area.findPath([me.x, me.y], m.spot);
     if (!p) return;
-    freeCam = false;
     path = p; autoEnter = null; autoExit = null; held = null; autoPet = false; autoLook = m;
     if (p.length) hooks.talk(`Walking to the ${m.called}...`);
     else if (!me.moving) lookAt(m);
@@ -346,7 +341,7 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
       if (k >= 1) { me.moving = false; arrived(); }
     }
     if (!me.moving) next(now);
-    if (zoomed && !freeCam) {
+    if (zoomed) {
       const goal = followCam(me.fx, me.fy, cam.w, cam.h);
       const alpha = still() ? 1 : 1 - Math.exp(-dt / 110);
       cam.x = Math.abs(goal.x - cam.x) < 0.25 ? goal.x : cam.x + (goal.x - cam.x) * alpha;
@@ -400,62 +395,50 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
       const way = sg.to ? area.exitNear(tx, ty, sg.to) : null;
       if (way) { headOff(way.exit, way.edge); return; }
       const p0 = area.findPath([me.x, me.y], [tx, ty + 1]);
-      if (p0) { freeCam = false; path = p0; autoEnter = null; autoLook = null; autoExit = null; }
+      if (p0) { path = p0; autoEnter = null; autoLook = null; autoExit = null; }
       return;
     }
     /* Tapping near the edge of the map, by the road, keeps going into the next area. */
     const way = area.exitNear(tx, ty);
     if (way) { headOff(way.exit, way.edge); return; }
     const p = area.findPath([me.x, me.y], [tx, ty]);
-    if (p) { freeCam = false; path = p; autoEnter = null; autoLook = null; held = null; autoExit = null; }
+    if (p) { path = p; autoEnter = null; autoLook = null; held = null; autoExit = null; }
   }
 
   function onPointerDown(e: PointerEvent) {
     if (e.pointerType === "mouse" && e.button !== 0) return;
-    if (!zoomed) { handleTap(e); return; }
-    drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, cx: cam.x, cy: cam.y, moved: false };
+    if (e.pointerType === "touch") {
+      tap = tap ? null : { id: e.pointerId, sx: e.clientX, sy: e.clientY };
+      return;
+    }
+    handleTap(e);
   }
 
   /** Walk along the road to the edge of the map, then off it through the exit. */
   function headOff(exit: Exit, edge: Tile) {
     const p = area.findPath([me.x, me.y], edge);
     if (!p) return;
-    freeCam = false;
     path = p; autoEnter = null; autoLook = null; held = null; autoExit = exit;
   }
 
   function onPointerMove(e: PointerEvent) {
-    if (drag && drag.id === e.pointerId) {
-      const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
-      if (!drag.moved && Math.hypot(dx, dy) > 8) {
-        drag.moved = true;
-        freeCam = true;
-        hover = null;
-        dogHover = false;
-        try { cv.setPointerCapture(e.pointerId); } catch {}
-      }
-      if (drag.moved) {
-        const rc = cv.getBoundingClientRect();
-        const pos = clampCam(drag.cx - (dx / rc.width) * cam.w, drag.cy - (dy / rc.height) * cam.h, cam.w, cam.h);
-        cam.x = pos.x; cam.y = pos.y;
-        cv.style.cursor = "grabbing";
-        return;
-      }
+    if (tap && tap.id === e.pointerId && Math.hypot(e.clientX - tap.sx, e.clientY - tap.sy) > 8) {
+      tap = null;
+      return;
     }
+    if (e.pointerType === "touch") return;
     const at = tileAt(e), b = area.buildingAt(...at);
     hover = b;
     dogHover = !!area.dogAt(...at);
-    cv.style.cursor = b || dogHover ? "pointer" : zoomed ? "grab" : "crosshair";
+    cv.style.cursor = b || dogHover ? "pointer" : "crosshair";
   }
   function onPointerUp(e: PointerEvent) {
-    if (!drag || drag.id !== e.pointerId) return;
-    const wasDrag = drag.moved;
-    drag = null;
-    if (wasDrag) { cv.style.cursor = zoomed ? "grab" : "crosshair"; return; }
+    if (!tap || tap.id !== e.pointerId) return;
+    tap = null;
     handleTap(e);
   }
   function onPointerCancel(e: PointerEvent) {
-    if (drag && drag.id === e.pointerId) drag = null;
+    if (tap && tap.id === e.pointerId) tap = null;
   }
   const onPointerLeave = () => { hover = null; dogHover = false; };
 
@@ -473,7 +456,6 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
     if (d) {
       if (!mapVisible()) return;
       e.preventDefault();
-      freeCam = false;
       held = d; path = []; autoPet = false; autoEnter = null; autoLook = null; autoExit = null;
       if (!me.moving) stepTo(d[0], d[1], performance.now());
       return;
@@ -524,8 +506,7 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
     setZoom(next) {
       if (zoomed === next) return;
       zoomed = next;
-      freeCam = false;
-      drag = null;
+      tap = null;
       if (zoomed) {
         const pos = followCam(me.fx, me.fy, ZOOM_W, ZOOM_H);
         cam.x = pos.x; cam.y = pos.y; cam.w = ZOOM_W; cam.h = ZOOM_H;
