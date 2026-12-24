@@ -2,7 +2,7 @@ import { Layout } from "../components/Layout";
 import { BackLink, NextLink, Scene } from "../components/Scene";
 import { Tiles } from "../components/Tiles";
 import { buildingArt } from "../data/pixels";
-import { books, offDuty, skillScrolls } from "../data/library";
+import { books, skillScrolls } from "../data/library";
 import { hrefOf } from "../data/site";
 
 export default function About() {
@@ -33,10 +33,6 @@ export default function About() {
         <Tiles items={skillScrolls} className="shelf-skills" />
       </section>
 
-      <section aria-labelledby="h-off">
-        <h2 id="h-off">Off Duty</h2>
-        <Tiles items={offDuty} className="offduty" />
-      </section>
       <NextLink href={hrefOf("workshop")}>Next: The Workshop</NextLink>
     </Layout>
   );

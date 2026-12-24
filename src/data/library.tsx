@@ -74,9 +74,3 @@ export const skillScrolls: Tile[] = [
   { label: "Web and backend", text: "SvelteKit, Node.js, Express, Drizzle ORM, REST APIs" },
   { label: "Tools and databases", text: "Git, Docker, GitHub Actions, Azure DevOps, Linux, PostgreSQL, MySQL, SQLite" }
 ];
-
-export const offDuty: Tile[] = [
-  { label: "Gym", text: "Weight training. Show up, track everything, add a little load each week. Same mindset as a good pipeline." },
-  { label: "Volleyball", text: "Middle and outside hitter. I like the fast reads at the net and a team that talks." },
-  { label: "Music and games", text: <>Something is always playing. More in the <a href={hrefOf("music")}>Music Hall</a>.</> }
-];
