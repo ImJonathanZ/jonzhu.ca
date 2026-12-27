@@ -130,7 +130,7 @@ function shadow(ctx: Ctx, cx: number, bottom: number, dir: Facing) {
 }
 
 /** How long a puff of exhaust lasts, and how often one comes out while the bike moves and while it idles */
-const PUFF_MS = 650, PUFF_EVERY = 55, IDLE_EVERY = 420, MAX_PUFFS = 28;
+const PUFF_MS = 325, PUFF_EVERY = 40, IDLE_EVERY = 420, MAX_PUFFS = 28;
 
 /**
  * Puffs of exhaust. They stay where they were let go, so the bike leaves a little trail as it rides.
