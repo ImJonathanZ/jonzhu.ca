@@ -181,6 +181,9 @@ const park: AreaDef = {
 export interface Area extends AreaDef {
   kind: Kind[][];
   walkable(x: number, y: number): boolean;
+  /** Make a block of tiles solid for now (something parked there), or walkable again. */
+  block(x: number, y: number, w?: number, h?: number): void;
+  unblock(x: number, y: number, w?: number, h?: number): void;
   /**
    * Shortest walk from one tile to another (breadth first search over the 4 neighbours).
    * Returns the tiles to step through, excluding the start; [] if already there; null if unreachable.
@@ -226,7 +229,12 @@ function makeArea(def: AreaDef): Area {
   for (const [x, y] of def.lamps) set(x, y, "lamp", true);
   for (const sg of def.signs) set(sg.at[0], sg.at[1], "sign", true);
 
-  const walkable = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && !solid[y][x];
+  /* Tiles taken by things that come and go, like a parked motorcycle. */
+  const taken = new Set<number>();
+  const walkable = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && !solid[y][x] && !taken.has(y * W + x);
+  const each = (x: number, y: number, w: number, h: number, f: (i: number) => void) => {
+    for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) f(yy * W + xx);
+  };
 
   function findPath(from: Tile, to: Tile): Tile[] | null {
     const [tx, ty] = to;
@@ -255,6 +263,8 @@ function makeArea(def: AreaDef): Area {
 
   return {
     ...def, kind, walkable, findPath,
+    block: (x, y, w = 1, h = 1) => each(x, y, w, h, (i) => taken.add(i)),
+    unblock: (x, y, w = 1, h = 1) => each(x, y, w, h, (i) => taken.delete(i)),
     buildingAt(x, y) {
       const over = (b: Building) => y >= b.y || (y === b.y - 1 && !walkable(x, y));
       return def.buildings.find((b) => x >= b.x && x < b.x + b.w && y < b.y + b.h && over(b)) ?? null;

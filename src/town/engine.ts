@@ -2,6 +2,7 @@ import { getPalette, pickScene, pickSeason, readLook, saveLook, type Look, type 
 import { townConfig } from "./config";
 import { drawAmbient, drawAmbientFront } from "./ambient";
 import meSheet from "./sprites/me.png";
+import { covers, drawParked, drawPrompt, drawRider, footprint, initialFleet, isNear, parkingSpot, type Parked, type Rideable } from "./rideables";
 import { drawStatic, drawFront, drawLights, drawSnowfall, drawMe, drawPlates, stampMe, loadArt, FRAMES, type Art, type Facing } from "./draw";
 import {
   T, S, W, H, areas, arrival, byId, hrefFor, prettyName,
@@ -42,6 +43,7 @@ export interface TownHandle {
 }
 
 const STEP_MS = 130;
+const RIDES_KEY = "town.rides";
 /* One line for each pet; the last one opens the Time Stone. */
 const PETS = [
   "Who's a good dog? Woof!",
@@ -59,7 +61,8 @@ const KEYS: Record<string, Tile> = {
 };
 
 /**
- * Runs the walkable town on a canvas: arrows or WASD to walk, Enter to go inside,
+ * Runs the walkable town on a canvas: arrows or WASD to walk, Enter to go inside, E to get on or off a
+ * rideable (see rideables.ts),
  * or click and tap to walk somewhere. The page's shortcut links work without any of this.
  * `plates` is a see-through canvas lying over the map, for the name plates.
  */
@@ -174,6 +177,22 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
     const pos = followCam(me.x, me.y, cam.w, cam.h);
     cam.x = pos.x; cam.y = pos.y;
   };
+  /* Rideables: parked ones keep their tiles blocked; the one he is on (if any) is `riding`. */
+  let saved: unknown = null;
+  try { saved = JSON.parse(sessionStorage.getItem(RIDES_KEY) ?? "null"); } catch { /* storage can be off */ }
+  const fleet: Parked[] = initialFleet(saved);
+  for (const v of fleet) areas[v.area].block(v.x, v.y, v.def.hitbox.w, v.def.hitbox.h);
+  let riding: Rideable | null = null;
+  let autoMount: Parked | null = null;
+  const stepMs = () => (riding ? riding.stepMs : STEP_MS);
+  const saveFleet = () => {
+    try {
+      sessionStorage.setItem(RIDES_KEY, JSON.stringify(Object.fromEntries(fleet.map((v) => [v.def.id, { area: v.area, x: v.x, y: v.y, dir: v.dir }]))));
+    } catch { /* ignore */ }
+  };
+  const parkedHere = () => fleet.filter((v) => v.area === area.id);
+  const bikeNear = () => (riding ? null : parkedHere().find((v) => isNear(v, me.x, me.y)) ?? null);
+  const bikeAt = (x: number, y: number) => parkedHere().find((v) => covers(v, x, y)) ?? null;
   let fadeAt = -1e9;
   let lastNow = 0;
   const playing = new Map<Building, number>();
@@ -207,7 +226,7 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
   function travel(exit: Exit, now: number) {
     const [ax, ay] = arrival(exit, me.y);
     area = areas[exit.to];
-    here = null; hover = null; autoExit = null; autoLook = null; autoPet = false; path = []; pets = 0; hearts = 0; dogHover = false;
+    here = null; hover = null; autoExit = null; autoMount = null; autoLook = null; autoPet = false; path = []; pets = 0; hearts = 0; dogHover = false;
     me.px = ax + (exit.side === "r" ? -1 : 1); me.py = ay; me.x = ax; me.y = ay; me.t = now; me.moving = true;
     snapCameraToMe();
     fadeAt = still() ? -1e9 : now;
@@ -224,14 +243,68 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
 
   function bump(x: number, y: number) {
     const sg = area.signAt(x, y), m = area.landmarkAt(x, y);
-    if (sg) hooks.talk(sg.say);
+    const v = bikeAt(x, y);
+    if (v && y === v.y) hooks.talk(v.def.say.near);
+    else if (sg) hooks.talk(sg.say);
     else if (m) hooks.talk(m.say);
     else if (area.dogAt(x, y)) hooks.talk(touchy ? "A very good dog. It wants a pet." : "A very good dog. Press Enter to pet it.");
     else if (y === 2) hooks.talk("Just hedges up there, and the CN Tower over them. I'm from Toronto.");
   }
 
+  /** Get on the parked vehicle he is standing next to. */
+  function mount(v: Parked) {
+    autoMount = null; path = []; held = null; autoEnter = null; autoLook = null; autoExit = null; autoPet = false;
+    const at = footprint(v)[0];
+    me.dir = me.x < at[0] ? "r" : me.x > at[0] ? "l" : me.y < at[1] ? "d" : me.y > at[1] ? "u" : v.dir;
+    fleet.splice(fleet.indexOf(v), 1);
+    areas[v.area].unblock(v.x, v.y, v.def.hitbox.w, v.def.hitbox.h);
+    riding = v.def;
+    saveFleet();
+    /* he hops onto the bike's tile */
+    me.px = me.x; me.py = me.y; me.x = at[0]; me.y = at[1]; me.t = performance.now(); me.moving = true;
+    hooks.talk(v.def.say.mount);
+  }
+
+  /** Get off and leave it where it stands. Needs a clear spot beside it. */
+  function dismount() {
+    if (!riding || me.moving) return;
+    const stand = parkingSpot(area, riding, me.x, me.y, me.dir);
+    if (!stand) { hooks.talk(riding.say.noRoom); return; }
+    path = []; held = null; autoExit = null; autoEnter = null; autoLook = null; autoPet = false;
+    const v: Parked = { def: riding, area: area.id, x: me.x, y: me.y, dir: me.dir };
+    fleet.push(v);
+    area.block(v.x, v.y, v.def.hitbox.w, v.def.hitbox.h);
+    riding = null;
+    saveFleet();
+    me.dir = stand[0] < v.x ? "l" : stand[0] > v.x ? "r" : stand[1] < v.y ? "u" : "d";
+    me.px = me.x; me.py = me.y; me.x = stand[0]; me.y = stand[1]; me.t = performance.now(); me.moving = true;
+    hooks.talk(v.def.say.dismount);
+  }
+
+  /** Walk to a parked vehicle, then get on. */
+  function walkToRide(v: Parked) {
+    if (isNear(v, me.x, me.y)) { if (!me.moving) mount(v); else { path = []; autoMount = v; } return; }
+    const stands = footprint(v).flatMap(([x, y]) => [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as Tile[]).filter(([x, y]) => area.walkable(x, y));
+    let best: Tile[] | null = null;
+    for (const t of stands) {
+      const p = area.findPath([me.x, me.y], t);
+      if (p && (!best || p.length < best.length)) best = p;
+    }
+    if (!best) return;
+    path = best; autoMount = v; autoEnter = null; autoExit = null; held = null; autoLook = null; autoPet = false;
+    hooks.talk(`Walking to the ${v.def.name}...`);
+  }
+
+  function toggleRide() {
+    if (riding) { dismount(); return; }
+    const v = bikeNear();
+    if (v && !me.moving) mount(v);
+  }
+
   function arrived() {
     saveSpot();
+    if (autoMount && !path.length) { const v = autoMount; autoMount = null; if (fleet.includes(v) && isNear(v, me.x, me.y)) { mount(v); return; } }
+    if (!riding) { const v = bikeNear(); if (v && !here && !path.length && !autoEnter) hooks.talk(v.def.say.near); }
     const b = area.buildingAtDoor(me.x, me.y);
     if (b !== here) {
       here = b;
@@ -320,7 +393,9 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
     const sheet = art.get(meSheet);
     const sx = w / view.w, sy = h / view.h;
     names.setTransform(sx, 0, 0, sy, -view.x * sx, -view.y * sy);
-    if (sheet) stampMe(names, sheet, me.fx * T, me.fy * T, me.dir, fr);
+    const rideImg = riding && art.get(riding.ride);
+    if (riding && rideImg) drawRider(names, rideImg, riding, me.fx * T, me.fy * T, me.dir, 0, false, false);
+    else if (sheet) stampMe(names, sheet, me.fx * T, me.fy * T, me.dir, fr);
     const fg = fronts.get(area);
     if (fg) names.drawImage(fg, 0, 0, W * T, H * T);
     names.globalCompositeOperation = "source-over";
@@ -351,10 +426,21 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
     if (dogHover || away <= DOG_NOTICES) stamp(CURIOUS, x + 3, y - 4 + (still() ? 0 : Math.floor(now / 400) % 2), "#ffffff");
   }
 
+  /** The key cap over the vehicle he can get on, or over him while he is riding. */
+  function drawRidePrompt(now: number) {
+    if (me.moving || opening) return;
+    if (riding) {
+      drawPrompt(ctx, me.fx * T + T / 2, me.fy * T - 17, "GET OFF", touchy ? "TAP" : "E", now, still());
+      return;
+    }
+    const v = bikeNear();
+    if (v) drawPrompt(ctx, (v.x + v.def.hitbox.w / 2) * T, v.y * T - 12, "RIDE", touchy ? "TAP" : "E", now, still());
+  }
+
   function frame(now: number) {
     const dt = Math.min(100, now - (lastNow || now)); lastNow = now;
     if (me.moving) {
-      const k = Math.min(1, (now - me.t) / STEP_MS);
+      const k = Math.min(1, (now - me.t) / stepMs());
       me.fx = me.px + (me.x - me.px) * k; me.fy = me.py + (me.y - me.py) * k;
       if (k >= 1) { me.moving = false; arrived(); }
     }
@@ -379,11 +465,19 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
     if (live) drawAmbient(ctx, C, art, area, now);
     drawLights(ctx, C, { now, reduce: still(), art, area, lit: (b) => b === hover || b === here, play: (b) => playing.get(b) ?? 0 });
     const fr = me.moving ? Math.floor(now / 120) % FRAMES : 0;
-    drawMe(ctx, C, art, me.fx * T, me.fy * T, me.dir, fr, now, still());
+    /* Parked vehicles in front of him are drawn after him, so he can ride behind them. */
+    const mine = parkedHere();
+    const behind = (v: Parked) => v.y + v.def.hitbox.h - 1 <= me.fy + 0.01;
+    for (const v of mine) if (behind(v)) drawParked(ctx, art.get(v.def.parked), v);
+    const ride = riding && art.get(riding.ride);
+    if (riding && ride) drawRider(ctx, ride, riding, me.fx * T, me.fy * T, me.dir, now, me.moving && !still());
+    else drawMe(ctx, C, art, me.fx * T, me.fy * T, me.dir, fr, now, still());
+    for (const v of mine) if (!behind(v)) drawParked(ctx, art.get(v.def.parked), v);
     const fg = fronts.get(area);
     if (fg) ctx.drawImage(fg, 0, 0, W * T, H * T);
     if (live) drawAmbientFront(ctx, C, art, area, now);
     drawDogMood(now);
+    drawRidePrompt(now);
     if (C.winter && !still()) drawSnowfall(ctx, now);
     const fade = 1 - (now - fadeAt) / 420;
     if (fade > 0) { ctx.fillStyle = `rgba(13,16,32,${fade.toFixed(2)})`; ctx.fillRect(0, 0, W * T, H * T); }
@@ -398,8 +492,12 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
 
   function handleTap(e: PointerEvent) {
     touchy = e.pointerType === "touch";
-    autoPet = false;
+    autoPet = false; autoMount = null;
     const [tx, ty] = tileAt(e);
+    /* Tap him to get off, or a parked vehicle to walk over and get on. */
+    if (riding && tx === me.x && (ty === me.y || ty === me.y - 1 || ty === me.y - 2)) { dismount(); return; }
+    const parked = riding ? null : bikeAt(tx, ty);
+    if (parked) { walkToRide(parked); return; }
     const b = area.buildingAt(tx, ty);
     if (b) { if (here === b) go(b); else walkToBuilding(b); return; }
     const m = area.landmarkAt(tx, ty);
@@ -470,6 +568,13 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
   /* Keyboard walking is on by default and can be toggled off via setKeys (WCAG 2.1.4). */
   function onKeyDown(e: KeyboardEvent) {
     if (!keysEnabled || e.altKey || e.ctrlKey || e.metaKey || typingInField(e)) return;
+    if ((e.key === "e" || e.key === "E") && !e.repeat) {
+      if (!mapVisible() || e.target instanceof HTMLElement && e.target.closest("a,button")) return;
+      e.preventDefault();
+      autoMount = null;
+      toggleRide();
+      return;
+    }
     const d = KEYS[e.key];
     if (d) {
       if (!mapVisible()) return;
@@ -477,7 +582,7 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
       /* Walking means the player is driving the town: a link left focused (e.g. a workbench item) must not steal Enter. */
       const focused = document.activeElement as HTMLElement | null;
       if (focused?.closest("a,button")) focused.blur();
-      held = d; path = []; autoPet = false; autoEnter = null; autoLook = null; autoExit = null;
+      held = d; path = []; autoPet = false; autoMount = null; autoEnter = null; autoLook = null; autoExit = null;
       if (!me.moving) stepTo(d[0], d[1], performance.now());
       return;
     }
@@ -563,6 +668,7 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
       window.clearTimeout(leaving);
       window.clearTimeout(opening);
       mq?.removeEventListener("change", onReduce);
+      for (const v of fleet) areas[v.area].unblock(v.x, v.y, v.def.hitbox.w, v.def.hitbox.h);
       cv.removeEventListener("pointerdown", onPointerDown);
       cv.removeEventListener("pointermove", onPointerMove);
       cv.removeEventListener("pointerup", onPointerUp);
