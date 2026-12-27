@@ -111,10 +111,14 @@ export function parkingSpot(area: Area, def: Rideable, x: number, y: number, fac
   }
 }
 
-/** Soft shadow under a vehicle */
-function shadow(ctx: Ctx, cx: number, bottom: number, wide: number) {
+/** Soft shadow under a vehicle. Seen from the side it is long and flat; seen from the front or back the bike is
+ *  narrow and long the other way, so the shadow is a short, tall pad instead of a wide bar. Widths are per row, top to bottom. */
+const SHADOW_SIDE = [20, 28, 28, 20];
+const SHADOW_END = [8, 12, 14, 14, 14, 14, 12, 8];
+function shadow(ctx: Ctx, cx: number, bottom: number, dir: Facing) {
+  const rows = dir === "l" || dir === "r" ? SHADOW_SIDE : SHADOW_END;
   ctx.fillStyle = "rgba(0,0,0,.35)";
-  ctx.fillRect(Math.round(cx - wide / 2), bottom - 2, wide, 3);
+  rows.forEach((w, i) => ctx.fillRect(Math.round(cx - w / 2), bottom - rows.length + 1 + i, w, 1));
 }
 
 /** Draw one cell of a sheet, centred on cx and standing on `bottom`, at one sheet pixel per canvas pixel. */
@@ -127,14 +131,14 @@ function stamp(ctx: Ctx, img: HTMLImageElement, cols: number, col: number, dir: 
 /** The empty vehicle where it was left. */
 export function drawParked(ctx: Ctx, img: HTMLImageElement | undefined, v: Parked) {
   const cx = (v.x + v.def.hitbox.w / 2) * T, bottom = (v.y + v.def.hitbox.h) * T - 1;
-  shadow(ctx, cx, bottom, 22);
+  shadow(ctx, cx, bottom, v.dir);
   if (img) stamp(ctx, img, 1, 0, v.dir, cx, bottom);
 }
 
 /** Jonathan on it. px, py is the tile he is on, as for drawMe. Also used to rub him out of the name plates. */
 export function drawRider(ctx: Ctx, img: HTMLImageElement, def: Rideable, px: number, py: number, dir: Facing, now: number, moving: boolean, shadowToo = true) {
   const cx = px + T / 2, bottom = py + T - 1;
-  if (shadowToo) shadow(ctx, cx, bottom, 22);
+  if (shadowToo) shadow(ctx, cx, bottom, dir);
   stamp(ctx, img, def.frames, moving ? Math.floor(now / def.frameMs) % def.frames : 0, dir, cx, bottom);
 }
 
