@@ -46,7 +46,7 @@ export const rideables: Rideable[] = [
     ride: motoRide,
     frames: 6,
     parked: motoParked,
-    stepMs: 123, /* walking is 130, so 6% faster */
+    stepMs: 110, /* walking is 130, so 18% faster */
     frameMs: 60,
     exhaust: {
       r: { at: [-15, -9], drift: [-9, -9] },
