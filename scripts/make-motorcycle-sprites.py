@@ -10,6 +10,7 @@ Left is the side view mirrored. The 4 ride frames are a 1 px body bob.
 Cells are 64 x 64 sheet pixels, drawn at half size in the town like me.png.
 
 Run: python3 scripts/make-motorcycle-sprites.py ride-art-dir parked-art-dir
+Then: python3 scripts/animate-motorcycle-wheels.py   (turns the 4 ride frames into 6 with spinning wheels)
 """
 import sys
 from pathlib import Path

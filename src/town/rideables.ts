@@ -23,6 +23,8 @@ export interface Rideable {
   ride: string;
   /** Number of animation frames (columns) in the ride sheet. Frame 0 is the standing still one. */
   frames: number;
+  /** Where the exhaust comes out, per way it faces: an offset in canvas pixels from the middle of the bottom of its tile, and how the puffs drift (pixels a second) */
+  exhaust: Record<Facing, { at: [number, number]; drift: [number, number] }>;
   /** Sheet with the empty, parked vehicle: the same 4 rows, 1 column */
   parked: string;
   /** Milliseconds per tile while riding. Walking is 130, so lower is faster. */
@@ -42,10 +44,16 @@ export const rideables: Rideable[] = [
     id: "motorcycle",
     name: "motorcycle",
     ride: motoRide,
-    frames: 4,
+    frames: 6,
     parked: motoParked,
     stepMs: 123, /* walking is 130, so 6% faster */
     frameMs: 60,
+    exhaust: {
+      r: { at: [-15, -9], drift: [-9, -9] },
+      l: { at: [15, -9], drift: [9, -9] },
+      d: { at: [3, -21], drift: [0, -12] },
+      u: { at: [-2, -2], drift: [0, 6] }
+    },
     hitbox: { w: 1, h: 1 },
     spawn: { area: "town", at: [18, 10], dir: "r" },
     say: {
@@ -114,11 +122,48 @@ export function parkingSpot(area: Area, def: Rideable, x: number, y: number, fac
 /** Soft shadow under a vehicle. Seen from the side it is long and flat; seen from the front or back the bike is
  *  narrow and long the other way, so the shadow is a short, tall pad instead of a wide bar. Widths are per row, top to bottom. */
 const SHADOW_SIDE = [20, 28, 28, 20];
-const SHADOW_END = [8, 12, 14, 14, 14, 14, 12, 8];
+const SHADOW_END = [6, 8, 10, 10, 10, 10, 8, 6];
 function shadow(ctx: Ctx, cx: number, bottom: number, dir: Facing) {
   const rows = dir === "l" || dir === "r" ? SHADOW_SIDE : SHADOW_END;
   ctx.fillStyle = "rgba(0,0,0,.35)";
   rows.forEach((w, i) => ctx.fillRect(Math.round(cx - w / 2), bottom - rows.length + 1 + i, w, 1));
+}
+
+/** How long a puff of exhaust lasts, and how often one comes out while the bike moves and while it idles */
+const PUFF_MS = 650, PUFF_EVERY = 55, IDLE_EVERY = 420, MAX_PUFFS = 28;
+
+/**
+ * Puffs of exhaust. They stay where they were let go, so the bike leaves a little trail as it rides.
+ * One of these lives with each town; it keeps its own list, so it is easy to test.
+ */
+export function makeExhaust() {
+  let puffs: { x: number; y: number; vx: number; vy: number; born: number; idle: boolean }[] = [];
+  let last = -1e9, n = 0;
+  /* a steady little wobble, no randomness, so the puffs look the same every time */
+  const wobble = () => { n++; return ((n * 7) % 5) - 2; };
+  return {
+    /** Maybe let go of a puff. cx, bottom is the middle of the bottom of the tile it is on. */
+    emit(def: Rideable, cx: number, bottom: number, dir: Facing, now: number, moving: boolean) {
+      if (now - last < (moving ? PUFF_EVERY : IDLE_EVERY)) return;
+      last = now;
+      const { at, drift } = def.exhaust[dir];
+      puffs.push({ x: cx + at[0], y: bottom + at[1], vx: drift[0] + wobble(), vy: drift[1] + wobble() / 2, born: now, idle: !moving });
+      if (puffs.length > MAX_PUFFS) puffs.shift();
+    },
+    draw(ctx: Ctx, now: number) {
+      puffs = puffs.filter((p) => now - p.born < PUFF_MS);
+      ctx.fillStyle = "#eef0f5";
+      for (const p of puffs) {
+        const t = (now - p.born) / PUFF_MS, s = (now - p.born) / 1000;
+        const size = 2 + Math.floor(t * (p.idle ? 1.5 : 2.5));
+        ctx.globalAlpha = (1 - t) * (p.idle ? 0.5 : 0.75);
+        ctx.fillRect(Math.round(p.x + p.vx * s - size / 2), Math.round(p.y + p.vy * s - size / 2), size, size);
+      }
+      ctx.globalAlpha = 1;
+    },
+    clear() { puffs = []; },
+    count: () => puffs.length
+  };
 }
 
 /** Draw one cell of a sheet, centred on cx and standing on `bottom`, at one sheet pixel per canvas pixel. */
