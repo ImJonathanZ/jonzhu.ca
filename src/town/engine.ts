@@ -2,7 +2,7 @@ import { getPalette, pickScene, pickSeason, readLook, saveLook, type Look, type 
 import { townConfig } from "./config";
 import { drawAmbient, drawAmbientFront } from "./ambient";
 import meSheet from "./sprites/me.png";
-import { covers, drawParked, drawPrompt, drawRider, footprint, initialFleet, isNear, parkingSpot, type Parked, type Rideable } from "./rideables";
+import { covers, drawParked, drawPrompt, drawRider, footprint, initialFleet, isNear, makeExhaust, parkingSpot, type Parked, type Rideable } from "./rideables";
 import { drawStatic, drawFront, drawLights, drawSnowfall, drawMe, drawPlates, stampMe, loadArt, FRAMES, type Art, type Facing } from "./draw";
 import {
   T, S, W, H, areas, arrival, byId, hrefFor, prettyName,
@@ -183,7 +183,10 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
   const fleet: Parked[] = initialFleet(saved);
   for (const v of fleet) areas[v.area].block(v.x, v.y, v.def.hitbox.w, v.def.hitbox.h);
   let riding: Rideable | null = null;
+  const exhaust = makeExhaust();
   let autoMount: Parked | null = null;
+  /* Shadows only while the sun is out: none at night, when it is the moon in the sky. */
+  const sunShade = () => (C.body === "sun" ? C.shadow : false);
   const stepMs = () => (riding ? riding.stepMs : STEP_MS);
   const saveFleet = () => {
     try {
@@ -226,7 +229,7 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
   function travel(exit: Exit, now: number) {
     const [ax, ay] = arrival(exit, me.y);
     area = areas[exit.to];
-    here = null; hover = null; autoExit = null; autoMount = null; autoLook = null; autoPet = false; path = []; pets = 0; hearts = 0; dogHover = false;
+    here = null; hover = null; autoExit = null; autoMount = null; autoLook = null; autoPet = false; path = []; pets = 0; hearts = 0; dogHover = false; exhaust.clear();
     me.px = ax + (exit.side === "r" ? -1 : 1); me.py = ay; me.x = ax; me.y = ay; me.t = now; me.moving = true;
     snapCameraToMe();
     fadeAt = still() ? -1e9 : now;
@@ -434,7 +437,7 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
       return;
     }
     const v = bikeNear();
-    if (v) drawPrompt(ctx, (v.x + v.def.hitbox.w / 2) * T, v.y * T - 12, "RIDE", touchy ? "TAP" : "E", now, still());
+    if (v) drawPrompt(ctx, (v.x + v.def.hitbox.w / 2) * T, v.y * T - 12, `RIDE ${v.def.name.toUpperCase()}`, touchy ? "TAP" : "E", now, still());
   }
 
   function frame(now: number) {
@@ -468,11 +471,14 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
     /* Parked vehicles in front of him are drawn after him, so he can ride behind them. */
     const mine = parkedHere();
     const behind = (v: Parked) => v.y + v.def.hitbox.h - 1 <= me.fy + 0.01;
-    for (const v of mine) if (behind(v)) drawParked(ctx, art.get(v.def.parked), v);
+    for (const v of mine) if (behind(v)) drawParked(ctx, art.get(v.def.parked), v, sunShade());
     const ride = riding && art.get(riding.ride);
-    if (riding && ride) drawRider(ctx, ride, riding, me.fx * T, me.fy * T, me.dir, now, me.moving && !still());
-    else drawMe(ctx, C, art, me.fx * T, me.fy * T, me.dir, fr, now, still());
-    for (const v of mine) if (!behind(v)) drawParked(ctx, art.get(v.def.parked), v);
+    if (riding && ride) {
+      drawRider(ctx, ride, riding, me.fx * T, me.fy * T, me.dir, now, me.moving && !still(), sunShade());
+      if (!still()) exhaust.emit(riding, me.fx * T + T / 2, me.fy * T + T - 1, me.dir, now, me.moving);
+    } else drawMe(ctx, C, art, me.fx * T, me.fy * T, me.dir, fr, now, still());
+    if (still()) exhaust.clear(); else exhaust.draw(ctx, now);
+    for (const v of mine) if (!behind(v)) drawParked(ctx, art.get(v.def.parked), v, sunShade());
     const fg = fronts.get(area);
     if (fg) ctx.drawImage(fg, 0, 0, W * T, H * T);
     if (live) drawAmbientFront(ctx, C, art, area, now);
