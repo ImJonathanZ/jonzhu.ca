@@ -1,3 +1,4 @@
+import { rideableArt } from "./rideables";
 import type { Palette } from "./palette";
 import { T, S, W, H, areas, buildings, tower, type Area, type Building, type Landmark } from "./map";
 import { fullCamera, type Camera } from "./camera";
@@ -54,7 +55,7 @@ export type Art = Map<string, HTMLImageElement>;
 export function loadArt(winter = false): Promise<Art> {
   const marks = Object.values(areas).flatMap((a) => a.landmarks.flatMap((m) => (m.art ? [m.art] : [])));
   const decor = Object.values(areas).flatMap((a) => (a.decor ?? []).map((d) => d.art));
-  const urls = [...decor, ...buildings.map((b) => b.art), ...marks, ...courtArt, tower.art, meSheet, treeArt, lampArt, signArt, grassArt, pathArt, ...Object.values(dayArt)];
+  const urls = [...decor, ...buildings.map((b) => b.art), ...marks, ...courtArt, tower.art, meSheet, ...rideableArt, treeArt, lampArt, signArt, grassArt, pathArt, ...Object.values(dayArt)];
   return Promise.all(urls.map((u) => new Promise<[string, HTMLImageElement]>((ok, fail) => {
     const img = new Image();
     img.onload = () => ok([u, img]);
