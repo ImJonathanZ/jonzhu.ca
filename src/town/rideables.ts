@@ -155,9 +155,13 @@ export function makeExhaust() {
       ctx.fillStyle = "#eef0f5";
       for (const p of puffs) {
         const t = (now - p.born) / PUFF_MS, s = (now - p.born) / 1000;
-        const size = 2 + Math.floor(t * (p.idle ? 1.5 : 2.5));
-        ctx.globalAlpha = (1 - t) * (p.idle ? 0.5 : 0.75);
-        ctx.fillRect(Math.round(p.x + p.vx * s - size / 2), Math.round(p.y + p.vy * s - size / 2), size, size);
+        const size = 4 + Math.floor(t * (p.idle ? 1.5 : 2.5));
+        ctx.globalAlpha = (1 - t * 0.6) * (p.idle ? 0.6 : 0.9);
+        const x = Math.round(p.x + p.vx * s - size / 2), y = Math.round(p.y + p.vy * s - size / 2);
+        /* a little round blob: a square with its corners nibbled off */
+        ctx.fillRect(x + 1, y, size - 2, 1);
+        ctx.fillRect(x, y + 1, size, size - 2);
+        ctx.fillRect(x + 1, y + size - 1, size - 2, 1);
       }
       ctx.globalAlpha = 1;
     },

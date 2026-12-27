@@ -71,7 +71,7 @@ describe("exhaust", () => {
       const e = makeExhaust(), { rects, c } = ctx();
       e.emit(def, 100, 100, dir, 0, true);
       e.draw(c, 0);
-      expect(rects.length, dir).toBe(1);
+      expect(rects.length, dir).toBe(3); /* one puff is drawn as three rects: a round blob */
     }
     const right = makeExhaust(), left = makeExhaust(), r = ctx(), l = ctx();
     right.emit(def, 100, 100, "r", 0, true); right.draw(r.c, 0);
