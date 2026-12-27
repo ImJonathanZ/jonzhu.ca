@@ -434,7 +434,7 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
       return;
     }
     const v = bikeNear();
-    if (v) drawPrompt(ctx, (v.x + v.def.hitbox.w / 2) * T, v.y * T - 12, "RIDE", touchy ? "TAP" : "E", now, still());
+    if (v) drawPrompt(ctx, (v.x + v.def.hitbox.w / 2) * T, v.y * T - 12, `RIDE ${v.def.name.toUpperCase()}`, touchy ? "TAP" : "E", now, still());
   }
 
   function frame(now: number) {

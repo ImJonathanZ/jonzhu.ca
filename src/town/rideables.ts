@@ -40,18 +40,18 @@ export interface Rideable {
 export const rideables: Rideable[] = [
   {
     id: "motorcycle",
-    name: "R1",
+    name: "motorcycle",
     ride: motoRide,
     frames: 4,
     parked: motoParked,
     stepMs: 123, /* walking is 130, so 6% faster */
     frameMs: 60,
     hitbox: { w: 1, h: 1 },
-    spawn: { area: "town", at: [12, 10], dir: "r" },
+    spawn: { area: "town", at: [18, 10], dir: "r" },
     say: {
-      near: "A black Yamaha R1. Press E to ride it.",
-      mount: "Vroom! Riding the R1. Press E to get off and park.",
-      dismount: "Parked the R1. Press E next to it to ride again.",
+      near: "A black motorcycle. Press E to ride it.",
+      mount: "Vroom! Riding the motorcycle. Press E to get off and park.",
+      dismount: "Parked the motorcycle. Press E next to it to ride again.",
       noRoom: "No room to park here. Find a clearer spot."
     }
   }
