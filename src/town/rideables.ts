@@ -123,9 +123,9 @@ export function parkingSpot(area: Area, def: Rideable, x: number, y: number, fac
  *  narrow and long the other way, so the shadow is a short, tall pad instead of a wide bar. Widths are per row, top to bottom. */
 const SHADOW_SIDE = [20, 28, 28, 20];
 const SHADOW_END = [6, 8, 10, 10, 10, 10, 8, 6];
-function shadow(ctx: Ctx, cx: number, bottom: number, dir: Facing) {
+function shadow(ctx: Ctx, cx: number, bottom: number, dir: Facing, shade: string) {
   const rows = dir === "l" || dir === "r" ? SHADOW_SIDE : SHADOW_END;
-  ctx.fillStyle = "rgba(0,0,0,.35)";
+  ctx.fillStyle = shade;
   rows.forEach((w, i) => ctx.fillRect(Math.round(cx - w / 2), bottom - rows.length + 1 + i, w, 1));
 }
 
@@ -177,17 +177,17 @@ function stamp(ctx: Ctx, img: HTMLImageElement, cols: number, col: number, dir: 
   ctx.drawImage(img, col * cw, ROWS[dir] * ch, cw, ch, snap(cx - w / 2), snap(bottom - h), w, h);
 }
 
-/** The empty vehicle where it was left. */
-export function drawParked(ctx: Ctx, img: HTMLImageElement | undefined, v: Parked) {
+/** The empty vehicle where it was left. `shade` is the shadow colour for this time of day, or false when there is no sun to cast one. */
+export function drawParked(ctx: Ctx, img: HTMLImageElement | undefined, v: Parked, shade: string | false = "rgba(0,0,0,.35)") {
   const cx = (v.x + v.def.hitbox.w / 2) * T, bottom = (v.y + v.def.hitbox.h) * T - 1;
-  shadow(ctx, cx, bottom, v.dir);
+  if (shade) shadow(ctx, cx, bottom, v.dir, shade);
   if (img) stamp(ctx, img, 1, 0, v.dir, cx, bottom);
 }
 
 /** Jonathan on it. px, py is the tile he is on, as for drawMe. Also used to rub him out of the name plates. */
-export function drawRider(ctx: Ctx, img: HTMLImageElement, def: Rideable, px: number, py: number, dir: Facing, now: number, moving: boolean, shadowToo = true) {
+export function drawRider(ctx: Ctx, img: HTMLImageElement, def: Rideable, px: number, py: number, dir: Facing, now: number, moving: boolean, shade: string | false = "rgba(0,0,0,.35)") {
   const cx = px + T / 2, bottom = py + T - 1;
-  if (shadowToo) shadow(ctx, cx, bottom, dir);
+  if (shade) shadow(ctx, cx, bottom, dir, shade);
   stamp(ctx, img, def.frames, moving ? Math.floor(now / def.frameMs) % def.frames : 0, dir, cx, bottom);
 }
 

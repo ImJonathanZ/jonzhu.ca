@@ -468,10 +468,12 @@ export function drawMe(ctx: Ctx, C: Palette, art: Art, px: number, py: number, d
   const cx = px + T / 2, feet = py + T - 1;
   /* A little oval just under the shoes (the sheet leaves 1.5px below them): wider from the side, narrower from the front or back. */
   const sw = dir === "l" || dir === "r" ? 10 : 8;
-  ctx.fillStyle = "rgba(0,0,0,.35)";
-  ctx.fillRect(Math.round(cx - sw / 2) + 1, feet - 3, sw - 2, 1);
-  ctx.fillRect(Math.round(cx - sw / 2), feet - 2, sw, 1);
-  ctx.fillRect(Math.round(cx - sw / 2) + 1, feet - 1, sw - 2, 1);
+  if (C.body === "sun") { /* no sun, no shadow: none at night */
+    ctx.fillStyle = C.shadow;
+    ctx.fillRect(Math.round(cx - sw / 2) + 1, feet - 3, sw - 2, 1);
+    ctx.fillRect(Math.round(cx - sw / 2), feet - 2, sw, 1);
+    ctx.fillRect(Math.round(cx - sw / 2) + 1, feet - 1, sw - 2, 1);
+  }
   if (!img) { ctx.fillStyle = "#8d8f99"; ctx.fillRect(px + 4, py - 4, 8, T + 2); return; }
   const h = img.height / 4 / S;
   stampMe(ctx, img, px, py, dir, frame);
