@@ -63,7 +63,7 @@ describe("exhaust", () => {
     expect(idle.count()).toBe(1);
     const lots = makeExhaust();
     for (let t = 0; t < 5000; t += 60) lots.emit(def, 100, 100, "r", t, true);
-    expect(lots.count()).toBeLessThanOrEqual(28);
+    expect(lots.count()).toBe(3);
   });
 
   it("lets go behind the bike, whichever way it faces", () => {
