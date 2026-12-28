@@ -19,7 +19,7 @@ export default function Music() {
       <div className={`hall${paused ? " paused" : ""}`}>
         <div className="stagebox" role="img" aria-label="My pixel character on stage, wearing headphones, with music notes floating up">
           <div className="spot"></div>
-          <img className="me" src={meOnStage} alt="" width={28} height={53} />
+          <img className="me" src={meOnStage} alt="" width={29} height={54} />
           <span className="note" aria-hidden="true" style={{ left: "30%", top: "40%" }}>♪</span>
           <span className="note" aria-hidden="true" style={{ left: "64%", top: "30%", animationDelay: ".9s" }}>♫</span>
           <span className="note" aria-hidden="true" style={{ left: "44%", top: "20%", animationDelay: "1.7s" }}>♪</span>
