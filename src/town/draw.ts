@@ -386,16 +386,29 @@ export function drawLights(ctx: Ctx, C: Palette, { now, reduce, art, area, lit, 
 const plateCache = new Map<string, HTMLCanvasElement>();
 
 /**
+ * True once Silkscreen itself is usable. The plates are read back one font pixel at a time, so in
+ * a stand-in font (a slow phone connection, say) the letters come out as garbage: wait instead.
+ */
+let silkscreenReady = false;
+export function loadPlateFont(): Promise<void> {
+  const fonts = document.fonts;
+  if (!fonts) { silkscreenReady = true; return Promise.resolve(); }
+  return fonts.load("64px Silkscreen", "WORKSHOP").then(
+    (faces) => { silkscreenReady = faces.length > 0; },
+    () => {}
+  );
+}
+
+/**
  * A name plate at one pixel per font pixel. Browsers smooth text even in a pixel font (badly
  * enough at 8px to mangle an M or a W), so the name is written eight times too big and the middle
  * of each font pixel is read back.
  */
-function plateArt(name: string, back: string, ink: string): HTMLCanvasElement {
+function plateArt(name: string, back: string, ink: string): HTMLCanvasElement | null {
+  if (!silkscreenReady) return null;
   const key = `${name} ${back} ${ink}`, cached = plateCache.get(key);
   if (cached) return cached;
   const Z = 8, font = `${8 * Z}px Silkscreen, monospace`;
-  /* don't keep a plate drawn before the font arrived */
-  const ready = document.fonts?.check(font) ?? true;
   const big = document.createElement("canvas");
   const b = big.getContext("2d", { willReadFrequently: true })!;
   b.font = font;
@@ -411,7 +424,7 @@ function plateArt(name: string, back: string, ink: string): HTMLCanvasElement {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     if (px[((y * Z + Z / 2) * big.width + x * Z + Z / 2) * 4 + 3] > 127) g.fillRect(x, y, 1, 1);
   }
-  if (ready) plateCache.set(key, c);
+  plateCache.set(key, c);
   return c;
 }
 
@@ -426,6 +439,7 @@ export function drawPlates(g: Ctx, C: Palette, { art, area, lit, cam = fullCamer
   /* cx is the middle of the plate and top its top edge, in town pixels; it grows upwards from its foot */
   const plate = (name: string, cx: number, top: number, back: string, ink: string) => {
     const img = plateArt(name, back, ink);
+    if (!img) return;
     const w = img.width * n, h = img.height * n;
     g.drawImage(img, Math.round((cx - cam.x) * k - w / 2), Math.round((top + 11 - cam.y) * k) - h, w, h);
   };

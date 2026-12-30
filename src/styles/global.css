@@ -4,6 +4,8 @@
   --gold:#d9a65c;--sage:#9cc5a1;--brick:#8b3a3a;--slate:#4f5a6b;--plum:#5c3f5a;--wood:#6b4f3a;
   --px:4px;
 }
+/* Name plates and key prompts on the map: self-hosted so the lettering never falls back to a system font (the canvas reads it back one font pixel at a time) */
+@font-face{font-family:Silkscreen;src:url(/fonts/silkscreen-latin.woff2) format("woff2");font-weight:400;font-display:block}
 /* Titles: Pixelify Sans Bold with clearer 2, Z and z so they no longer read as 8 (see scripts/build-title-font.py) */
 @font-face{font-family:"Pixelify Sans Clear";src:url(/fonts/pixelify-sans-clear.woff2) format("woff2");font-weight:400 700;font-display:swap}
 *{box-sizing:border-box;min-width:0}

@@ -3,7 +3,7 @@ import { townConfig } from "./config";
 import { drawAmbient, drawAmbientFront } from "./ambient";
 import meSheet from "./sprites/me.png";
 import { covers, drawParked, drawPrompt, drawRider, footprint, initialFleet, isNear, makeExhaust, parkingSpot, type Parked, type Rideable } from "./rideables";
-import { drawStatic, drawFront, drawLights, drawSnowfall, drawMe, drawPlates, stampMe, loadArt, FRAMES, type Art, type Facing } from "./draw";
+import { drawStatic, drawFront, drawLights, drawSnowfall, drawMe, drawPlates, loadPlateFont, stampMe, loadArt, FRAMES, type Art, type Facing } from "./draw";
 import {
   T, S, W, H, areas, arrival, byId, hrefFor, prettyName,
   type Area, type Building, type BuildingId, type Dog, type Exit, type Landmark, type Tile
@@ -629,7 +629,7 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
   /* Back in town after a trip: if he was left at a door, say so and light it up again. */
   if (area.buildingAtDoor(me.x, me.y)) arrived();
   raf = requestAnimationFrame(frame);
-  document.fonts?.load("8px Silkscreen").catch(() => {});
+  loadPlateFont();
 
   return {
     setHover(id) { hover = id && area.buildings.includes(byId[id]) ? byId[id] : null; },
