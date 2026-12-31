@@ -22,6 +22,8 @@ React 19, TypeScript and Vite, deployed to GitHub Pages with GitHub Actions.
 * **Link previews and analytics.** Every page has Open Graph and Twitter tags with a pixel town preview image (`public/og-image.png`). Page views are counted with GoatCounter, which uses no cookies, and only on the live domain.
 * **Scenes.** Town colours come from `src/town/palette.ts`, set up for future time of day scenes.
 
+* **Live Spotify stats.** The Music Hall shows what I'm playing and my top artists and tracks, from a tiny API in `api/` that holds the Spotify secret (see `api/README.md`). Without it the page shows a placeholder.
+
 ## Run it
 
 ```sh

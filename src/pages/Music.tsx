@@ -3,12 +3,15 @@ import { Layout } from "../components/Layout";
 import { BackLink, NextLink, Scene } from "../components/Scene";
 import { Tiles } from "../components/Tiles";
 import { NowPlaying } from "../components/NowPlaying";
+import { TopCharts } from "../components/TopCharts";
+import { useSpotify } from "../hooks/useSpotify";
 import { buildingArt, meOnStage } from "../data/pixels";
 import { games, offStage } from "../data/music";
 import { hrefOf } from "../data/site";
 
 export default function Music() {
   const [paused, setPaused] = useState(false);
+  const spotify = useSpotify();
 
   return (
     <Layout current="music" mainClassName="wrap">
@@ -24,11 +27,13 @@ export default function Music() {
           <span className="note" aria-hidden="true" style={{ left: "64%", top: "30%", animationDelay: ".9s" }}>♫</span>
           <span className="note" aria-hidden="true" style={{ left: "44%", top: "20%", animationDelay: "1.7s" }}>♪</span>
         </div>
-        <NowPlaying paused={paused} onToggleMotion={() => setPaused((p) => !p)} />
+        <NowPlaying spotify={spotify} paused={paused} onToggleMotion={() => setPaused((p) => !p)} />
       </div>
 
+      <TopCharts top={spotify.top} />
+
       <section aria-labelledby="h-games">
-        <h2 id="h-games">Currently Playing</h2>
+        <h2 id="h-games">Currently Gaming</h2>
         <ul className="tags">{games.map((g) => <li key={g}>{g}</li>)}</ul>
       </section>
 

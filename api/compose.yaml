@@ -1,0 +1,11 @@
+# Run the API locally:  docker compose -f api/compose.yaml up --build
+# Put the three SPOTIFY_ values in a file called api/.env (it is git ignored).
+services:
+  spotify:
+    build:
+      context: ..
+      dockerfile: api/Dockerfile
+    env_file: .env
+    ports:
+      - "8787:8787"
+    restart: unless-stopped
