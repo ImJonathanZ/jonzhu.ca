@@ -8,7 +8,7 @@ export const site = {
   /** GoatCounter site code: visits are counted at https://<code>.goatcounter.com. Empty turns analytics off. */
   goatcounter: "jonzhu",
   /** Base URL of the Spotify stats API (see api/README.md). Empty keeps the Music Hall on its placeholder. */
-  spotifyApi: ""
+  spotifyApi: "https://jonzhu-spotify.jonzhu.workers.dev"
 } as const;
 
 export type PageId = "town" | "library" | "workshop" | "music" | "resume";
