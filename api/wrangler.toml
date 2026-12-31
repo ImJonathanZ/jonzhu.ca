@@ -1,0 +1,10 @@
+# Cloudflare Worker config for the Spotify stats API.
+# Deploy from the repo root: npx wrangler deploy --config api/wrangler.toml
+# Secrets are set once with `npx wrangler secret put <NAME> --config api/wrangler.toml`.
+name = "jonzhu-spotify"
+main = "worker.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+ALLOWED_ORIGINS = "https://jonzhu.ca,https://www.jonzhu.ca"

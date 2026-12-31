@@ -184,6 +184,34 @@ section>h2,.plain h2,.bench h2,.hall h2{text-transform:uppercase}
 .hall-motion{margin-top:12px;display:inline-flex;align-items:center;min-height:36px;padding:5px 10px;font:700 .75rem "Space Grotesk",sans-serif;color:var(--ink);background:var(--night);border:2px solid var(--mut);border-radius:0;cursor:pointer}
 .hall-motion:hover,.hall-motion[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
 @media(max-width:760px){.hall{grid-template-columns:1fr}}
+.np-badge{margin:0 0 10px;font:700 .75rem "Space Grotesk",sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);display:flex;align-items:center;gap:8px}
+.np-badge.live{color:var(--sage)}
+.np-dot{width:10px;height:10px;background:var(--mut);display:inline-block}
+.np-badge.live .np-dot{background:var(--sage);animation:blink 1.4s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+.np-row{display:flex;gap:14px;align-items:center}
+.np-art{width:72px;height:72px;flex:none;border:2px solid var(--ink);background:var(--night);object-fit:cover}
+.np-text{min-width:0}
+.np-text p{margin:0}
+.np-title{display:block;font-weight:700;color:var(--ink);overflow-wrap:anywhere}
+.np-title:hover{color:var(--gold)}
+.np-artist{color:var(--ink);font-size:.9375rem}
+.np-album{color:var(--mut);font-size:.8125rem}
+.np-bar{margin-top:14px;height:8px;background:var(--night);border:2px solid var(--mut)}
+.np-bar i{display:block;height:100%;background:var(--gold)}
+.eq.rest i{animation:none;height:20%;background:var(--slate)}
+.chart-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.chart-tabs .hall-motion{margin-top:0}
+.chart-gap{width:12px}
+.rank{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.rank li{display:flex;align-items:center;gap:12px;background:var(--panel);border:2px solid #2e3350;padding:8px 12px;min-width:0}
+.rank-n{font:700 1.125rem "Pixelify Sans Clear",sans-serif;color:var(--gold);width:1.5ch;flex:none;text-align:right}
+.rank-art{width:44px;height:44px;flex:none;background:var(--night);border:2px solid #4a4f6a;object-fit:cover}
+.rank-text{display:flex;flex-direction:column;min-width:0}
+.rank-text a{color:var(--ink);font-weight:700;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank-text a:hover{color:var(--gold);text-decoration:underline}
+.rank-text small{color:var(--mut);font-size:.8125rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:760px){.rank{grid-template-columns:1fr}.chart-gap{display:none}}
 
 /* resume page: dark like the rest of town, a clean light sheet when printed */
 .plain .sheet{max-width:820px;margin:26px auto 40px;background:var(--panel);padding:clamp(20px,4vw,44px);border:var(--px) solid var(--ink);box-shadow:0 0 0 var(--px) var(--night),8px 8px 0 var(--px) rgba(0,0,0,.45)}

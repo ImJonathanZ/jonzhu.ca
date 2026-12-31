@@ -6,7 +6,9 @@ export const site = {
   linkedin: "https://www.linkedin.com/in/jonathan-zhu25/",
   github: "https://github.com/ImJonathanZ",
   /** GoatCounter site code: visits are counted at https://<code>.goatcounter.com. Empty turns analytics off. */
-  goatcounter: "jonzhu"
+  goatcounter: "jonzhu",
+  /** Base URL of the Spotify stats API (see api/README.md). Empty keeps the Music Hall on its placeholder. */
+  spotifyApi: ""
 } as const;
 
 export type PageId = "town" | "library" | "workshop" | "music" | "resume";
