@@ -11,7 +11,7 @@ export interface SpotifyState {
 const POLL_MS = 20_000;
 
 /** Loads the stats in the browser only (the prerendered page always starts at "off" or "loading"). */
-export function useSpotify(): SpotifyState {
+export function useSpotify({ top = true }: { top?: boolean } = {}): SpotifyState {
   const [state, setState] = useState<SpotifyState>({ status: spotifyApi ? "loading" : "off", now: null, top: null });
 
   useEffect(() => {
@@ -36,14 +36,14 @@ export function useSpotify(): SpotifyState {
 
     void poll();
     schedule();
-    loadTop(stop.signal).then((top) => setState((s) => ({ ...s, top })), () => {});
+    if (top) loadTop(stop.signal).then((stats) => setState((s) => ({ ...s, top: stats })), () => {});
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       stop.abort();
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, []);
+  }, [top]);
 
   return state;
 }

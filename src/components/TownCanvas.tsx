@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
-import { createTown, type TownHandle, type TownHooks } from "../town/engine";
+import { createTown, type StageSong, type TownHandle, type TownHooks } from "../town/engine";
 import type { Look, TimeOfDay } from "../town/palette";
 import type { BuildingId } from "../town/map";
 import { H, S, T, W } from "../town/map";
@@ -17,10 +17,12 @@ interface Props extends TownHooks {
   zoomed?: boolean;
   paused?: boolean;
   keysEnabled?: boolean;
+  /** What's playing on Spotify (null: nothing, undefined: not known yet), shown on the Music Hall stage */
+  nowPlaying?: StageSong | null;
 }
 
 /** The canvas the town is drawn on. The engine is plain TypeScript; React only mounts it. */
-export const TownCanvas = forwardRef<TownCanvasHandle, Props>(function TownCanvas({ time, zoomed = false, paused = false, keysEnabled = true, ...hooks }, ref) {
+export const TownCanvas = forwardRef<TownCanvasHandle, Props>(function TownCanvas({ time, zoomed = false, paused = false, keysEnabled = true, nowPlaying, ...hooks }, ref) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const plates = useRef<HTMLCanvasElement>(null);
   const town = useRef<TownHandle | null>(null);
@@ -57,6 +59,11 @@ export const TownCanvas = forwardRef<TownCanvasHandle, Props>(function TownCanva
   useEffect(() => {
     town.current?.setKeys(keysEnabled);
   }, [keysEnabled]);
+
+  /* Re-applied when the engine restarts (it restarts when the time of day changes). */
+  useEffect(() => {
+    town.current?.setNowPlaying(nowPlaying);
+  }, [nowPlaying, time]);
 
   useImperativeHandle(ref, () => ({
     setHover: (id) => town.current?.setHover(id),

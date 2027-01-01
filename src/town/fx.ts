@@ -16,7 +16,7 @@ type Ctx = CanvasRenderingContext2D;
 const u = 1 / S;
 
 /** Where the art's top left corner lands on the map, in town pixels. */
-function origin(b: Building, img: HTMLImageElement): [number, number] {
+export function origin(b: Building, img: HTMLImageElement): [number, number] {
   const w = img.width / S, h = img.height / S;
   const x = Math.round(((b.x + b.w / 2) * T - w / 2) * S) / S;
   const y = Math.round(((b.y + b.h) * T + 1 - h) * S) / S;

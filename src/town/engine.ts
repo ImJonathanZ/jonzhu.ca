@@ -13,6 +13,9 @@ import {
   type Camera
 } from "./camera";
 
+/** The song to show on the stage and in the dialogue box */
+export interface StageSong { live: boolean; title: string; artists: string }
+
 export interface TownHooks {
   /** Show a line in the dialogue box */
   talk(text: string): void;
@@ -39,6 +42,8 @@ export interface TownHandle {
   setPaused(paused: boolean): void;
   /** Enable or disable global keyboard walking controls (WCAG 2.1.4) */
   setKeys(enabled: boolean): void;
+  /** What's playing on Spotify, for the Music Hall stage: null when nothing is, undefined while unknown */
+  setNowPlaying(now: StageSong | null | undefined): void;
   destroy(): void;
 }
 
@@ -199,6 +204,15 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
   let fadeAt = -1e9;
   let lastNow = 0;
   const playing = new Map<Building, number>();
+  /* The Music Hall stage: what's playing (undefined until Spotify has answered), and its fade-ins. */
+  let song: StageSong | null | undefined;
+  let stageLive = 0, stageDim = 0;
+  const stageLine = (b: Building) => {
+    const base = b.say.replace("Press Enter", touchy ? "Tap again" : "Press Enter");
+    if (b.id !== "music" || song === undefined) return base;
+    if (song?.live) return `Now playing: ${song.title} by ${song.artists}. ${touchy ? "Tap again" : "Press Enter"} to go into the Music Hall.`;
+    return b.say.replace("Press Enter", `Nothing's playing right now, so the stage is quiet. ${touchy ? "Tap again" : "Press Enter"}`);
+  };
   let autoExit: Exit | null = null;
   let path: Tile[] = [];
   let autoEnter: Building | null = null;
@@ -311,7 +325,7 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
     const b = area.buildingAtDoor(me.x, me.y);
     if (b !== here) {
       here = b;
-      if (b) { hooks.talk(b.say.replace("Press Enter", touchy ? "Tap again" : "Press Enter")); hooks.mark(b.id); }
+      if (b) { hooks.talk(stageLine(b)); hooks.mark(b.id); }
       else if (!path.length) hooks.mark(hover ? hover.id : null);
     }
     if (b && autoEnter === b && !path.length) go(b);
@@ -461,12 +475,22 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
     if (bg) ctx.drawImage(bg, 0, 0, W * T, H * T);
     /* Fade each building's animation in while it's hovered (or always, with loopAnimations on). */
     for (const b of area.buildings) {
-      const want = !still() && (townConfig.loopAnimations || (townConfig.animateOnHover && (b === hover || b === here)));
+      const listening = b.id === "music" && !!song?.live;
+      const want = !still() && (listening || townConfig.loopAnimations || (townConfig.animateOnHover && (b === hover || b === here)));
       const k = playing.get(b) ?? 0;
       playing.set(b, Math.max(0, Math.min(1, k + (want ? dt : -dt) / 260)));
     }
     if (live) drawAmbient(ctx, C, art, area, now);
-    drawLights(ctx, C, { now, reduce: still(), art, area, lit: (b) => b === hover || b === here, play: (b) => playing.get(b) ?? 0 });
+    /* The stage fades to the listening look, or to the dimmed one (which lifts while it's hovered or visited). */
+    const music = byId.music;
+    const woke = music === hover || music === here;
+    const ease = (v: number, on: boolean) => Math.max(0, Math.min(1, v + (on ? dt : -dt) / 400));
+    stageLive = ease(stageLive, !!song?.live);
+    stageDim = ease(stageDim, song !== undefined && !song?.live && !woke);
+    drawLights(ctx, C, {
+      now, reduce: still(), art, area, lit: (b) => b === hover || b === here, play: (b) => playing.get(b) ?? 0,
+      stage: (b) => (b === music ? { live: stageLive, dim: stageDim } : null)
+    });
     const fr = me.moving ? Math.floor(now / 120) % FRAMES : 0;
     /* Parked vehicles in front of him are drawn after him, so he can ride behind them. */
     const mine = parkedHere();
@@ -666,6 +690,12 @@ export function createTown(cv: HTMLCanvasElement, plates: HTMLCanvasElement, hoo
     setKeys(next) {
       keysEnabled = next;
       if (!next) held = null;
+    },
+    setNowPlaying(next) {
+      const was = song;
+      song = next;
+      /* standing at the Music Hall door when the song changes: say the new line */
+      if (here?.id === "music" && !path.length && (was?.title !== next?.title || was?.live !== next?.live || (was === undefined) !== (next === undefined))) hooks.talk(stageLine(here));
     },
     destroy() {
       alive = false;
