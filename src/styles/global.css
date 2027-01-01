@@ -183,6 +183,44 @@ section>h2,.plain h2,.bench h2,.hall h2{text-transform:uppercase}
 .hall.paused .note,.hall.paused .eq i{animation-play-state:paused}
 .hall-motion{margin-top:12px;display:inline-flex;align-items:center;min-height:36px;padding:5px 10px;font:700 .75rem "Space Grotesk",sans-serif;color:var(--ink);background:var(--night);border:2px solid var(--mut);border-radius:0;cursor:pointer}
 .hall-motion:hover,.hall-motion[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+/* The stage reacts to Spotify: .live while a track plays, .quiet when nothing is, .plain until known. */
+.stagebox{--beat:.5s}
+.stagebox .beams,.stagebox .bulbs{position:absolute;left:0;right:0;top:0;pointer-events:none}
+.stagebox .beams{height:100%;opacity:0;transition:opacity .4s}
+.stagebox .beams i{position:absolute;top:0;width:34%;height:100%;transform-origin:50% 0;clip-path:polygon(44% 0,56% 0,100% 100%,0 100%);background:linear-gradient(hsla(var(--h),90%,70%,.42),hsla(var(--h),90%,60%,.05))}
+.stagebox .beams i:nth-child(1){left:6%;--h:330;animation:sway 3.2s ease-in-out infinite alternate,hue 6s linear infinite}
+.stagebox .beams i:nth-child(2){left:33%;--h:45;animation:sway 2.6s ease-in-out -1s infinite alternate-reverse,hue 6s linear -2s infinite}
+.stagebox .beams i:nth-child(3){left:60%;--h:200;animation:sway 3.6s ease-in-out -2s infinite alternate,hue 6s linear -4s infinite}
+@property --h{syntax:"<number>";inherits:true;initial-value:0}
+@keyframes hue{to{--h:360}}
+@keyframes sway{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+.stagebox .bulbs{height:40px;display:flex;justify-content:space-between;padding:0 14px}
+.stagebox .bulbs i{width:6px;height:6px;margin-top:calc(8px + 14px * (1 - (var(--i) - 6) * (var(--i) - 6) / 36));background:#8a6a3a;box-shadow:0 0 0 2px #1a0f1c;transition:background .4s,box-shadow .4s}
+.stagebox .mic{position:absolute;left:calc(50% + 30px);bottom:46px;width:2px;height:62px;background:#14141c;opacity:0;transition:opacity .4s}
+.stagebox .mic:before{content:"";position:absolute;left:-4px;top:-8px;width:10px;height:10px;background:#d7dae6;border:2px solid #14141c;box-sizing:border-box}
+.stagebox:after{content:"";position:absolute;inset:0;background:#0a0d24;opacity:0;pointer-events:none;transition:opacity .5s}
+.note.extra{display:none}
+
+.hall.live .stagebox{background:#3a2040}
+.hall.live .stagebox .beams{opacity:1}
+.hall.live .stagebox .spot{display:none}
+.hall.live .stagebox .bulbs i{background:#ffd678;box-shadow:0 0 0 2px #1a0f1c,0 0 10px 3px rgba(255,190,80,.7);animation:chase calc(var(--beat)*3) steps(1) infinite;animation-delay:calc(var(--i) * var(--beat) / -4.33)}
+@keyframes chase{0%{background:#fff3c4;box-shadow:0 0 0 2px #1a0f1c,0 0 14px 6px rgba(255,220,120,.95)}35%,100%{background:#c89a4a;box-shadow:0 0 0 2px #1a0f1c,0 0 6px 1px rgba(255,170,60,.5)}}
+.hall.live .stagebox img.me{animation:bob var(--beat) steps(2) infinite}
+@keyframes bob{0%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-6px)}}
+.hall.live .stagebox .mic{opacity:1}
+.hall.live .stagebox:before{animation:floor var(--beat) steps(3) infinite}
+@keyframes floor{0%{filter:brightness(1.45)}100%{filter:brightness(1)}}
+.hall.live .note.extra{display:block}
+.hall.live .note{animation-duration:1.8s;color:#ffd678}
+.hall.live .np-art{animation:pulse var(--beat,.5s) steps(2) infinite}
+@keyframes pulse{50%{transform:scale(1.04)}}
+
+.hall.quiet .stagebox:after{opacity:.5}
+.hall.quiet .stagebox .spot{opacity:.4}
+.hall.quiet .stagebox .note{display:none}
+.hall.quiet .stagebox .bulbs i{background:#6b5530}
+.hall.paused .stagebox .beams i,.hall.paused .stagebox .bulbs i,.hall.paused .stagebox img.me,.hall.paused .stagebox:before,.hall.paused .np-art{animation-play-state:paused}
 @media(max-width:760px){.hall{grid-template-columns:1fr}}
 .np-badge{margin:0 0 10px;font:700 .75rem "Space Grotesk",sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);display:flex;align-items:center;gap:8px}
 .np-badge.live{color:var(--sage)}
