@@ -3,6 +3,7 @@ import type { Palette } from "./palette";
 import { T, S, W, H, areas, buildings, tower, type Area, type Building, type Landmark } from "./map";
 import { fullCamera, type Camera } from "./camera";
 import { drawFx, note } from "./fx";
+import { drawStage, type StageLook } from "./stage";
 import { winterArt } from "./winterArt";
 import { courtArt, drawCourtFront, drawCourtGround, multiplied } from "./court";
 import meSheet from "./sprites/me.png";
@@ -331,10 +332,12 @@ export interface FrameState {
   lit: (b: Building) => boolean;
   /** How far each building's animation has faded in, 0 to 1 */
   play: (b: Building) => number;
+  /** How the Music Hall stage should look right now, or null before the Spotify answer is in */
+  stage?: (b: Building) => StageLook | null;
 }
 
 /** Animated parts: twinkling stars, door arrows and lamps. */
-export function drawLights(ctx: Ctx, C: Palette, { now, reduce, art, area, lit, play }: FrameState) {
+export function drawLights(ctx: Ctx, C: Palette, { now, reduce, art, area, lit, play, stage }: FrameState) {
   if (C.showStars) for (const st of stars) {
     const a = reduce ? 0.7 : 0.45 + 0.45 * Math.sin(now / 700 + st.phase);
     ctx.fillStyle = `rgba(${C.star},${a.toFixed(2)})`;
@@ -364,7 +367,11 @@ export function drawLights(ctx: Ctx, C: Palette, { now, reduce, art, area, lit, 
     gr.addColorStop(0, `${C.glow}${f.toFixed(2)})`); gr.addColorStop(1, `${C.glow}0)`);
     ctx.fillStyle = gr; ctx.fillRect(lx - 20, ly - 24, 56, 56);
   });
-  for (const b of area.buildings) drawFx(ctx, C, b, art.get(b.art), play(b), now);
+  for (const b of area.buildings) {
+    drawFx(ctx, C, b, art.get(b.art), play(b), now);
+    const look = stage?.(b);
+    if (look) drawStage(ctx, b, art.get(b.art), art.get(meSheet), look, now, reduce);
+  }
   for (const b of area.buildings) {
     const on = lit(b);
     if (on) {

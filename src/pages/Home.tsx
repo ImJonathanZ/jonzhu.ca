@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { Layout } from "../components/Layout";
 import { DialogueBox } from "../components/DialogueBox";
 import { TownCanvas, type TownCanvasHandle } from "../components/TownCanvas";
 import { TownTip } from "../components/TownTip";
 import { TimeStone } from "../components/TimeStone";
+import { useSpotify } from "../hooks/useSpotify";
 import { projects } from "../data/projects";
 import { hrefOf } from "../data/site";
 import { byId, type BuildingId } from "../town/map";
@@ -30,6 +31,11 @@ export default function Home() {
   const [line, setLine] = useState(INTRO);
   const [marked, setMarked] = useState<BuildingId | null>(null);
   const town = useRef<TownCanvasHandle>(null);
+  /* What's playing, for the Music Hall stage. undefined means not known (no API, still loading, or unreachable). */
+  const spotify = useSpotify({ top: false });
+  const song = spotify.status === "ready" ? (spotify.now ? { live: spotify.now.live, title: spotify.now.title, artists: spotify.now.artists } : null) : undefined;
+  const songKey = song ? `${song.live}|${song.title}|${song.artists}` : String(song);
+  const songMemo = useMemo(() => song, [songKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* On narrow mobile screens, default to the zoomed follow-camera with a toggle to see the full town. */
   const [narrow, setNarrow] = useState(false);
@@ -66,7 +72,7 @@ export default function Home() {
       <div className="town">
         <div className="stage">
           <div className={`map-frame${mobileFull ? " full" : ""}`}>
-            <TownCanvas ref={town} zoomed={zoomed} paused={paused} keysEnabled={keysEnabled} talk={talk} mark={setMarked} navigate={navigate} secret={secret} />
+            <TownCanvas ref={town} zoomed={zoomed} paused={paused} keysEnabled={keysEnabled} nowPlaying={songMemo} talk={talk} mark={setMarked} navigate={navigate} secret={secret} />
             {/* inside the map's frame, so it sits on the town and never over the dialogue box */}
             <TownTip keysEnabled={keysEnabled} dismissed={stone !== null} />
             {stone && <TimeStone look={stone} onPick={pickLook} onClose={() => setStone(null)} />}
